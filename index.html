@@ -257,6 +257,21 @@
   .fiado-box .linha2 select{width:130px}
   .sucesso a.btn{margin-top:18px;width:auto;padding:0 22px}
 
+  /* ---------- Histórico / estorno / resumo ---------- */
+  .it.venda{width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left}
+  .it.venda.estornada .pr{text-decoration:line-through;color:var(--muted)}
+  .mini-selo{display:inline-block;font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:2px 7px;vertical-align:2px;margin-left:4px}
+  .it.dev.sel .tag{background:var(--ink);color:#fff}
+  .it.dev[disabled]{opacity:.55}
+  .pags.claro .pag{border-color:var(--line);color:var(--ink);background:var(--paper)}
+  .pags.claro .pag.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  #hBusca{margin-bottom:4px}
+  .link-hist{border:0;background:none;color:var(--ink);font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:0;margin:-6px 0 16px;text-decoration:underline;text-underline-offset:4px}
+  .formas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .formas div{background:#1a1a1a;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:6px;font-size:13px;color:#9d9d9d}
+  .formas b{color:#fff;font-weight:500;white-space:nowrap}
+  .ver-todas{border:0;background:none;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:0}
+
   @keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes entra{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
   @keyframes laser{0%,100%{transform:translateY(-58px)}50%{transform:translateY(58px)}}
@@ -325,6 +340,7 @@
       <div class="eyebrow">Caixa</div>
       <h1>Nova venda</h1>
       <p class="sub">Toque na câmera e passe as etiquetas, uma após a outra.</p>
+      <button class="link-hist" onclick="abrirHistorico('vender')">Vendas feitas · estornos ›</button>
 
       <div class="cam" id="camVender">
         <div class="video" id="camVender-v"></div>
@@ -607,6 +623,17 @@
       <div style="height:14px"></div>
     </section>
 
+    <!-- HISTÓRICO DE VENDAS -->
+    <section class="tela" id="t-vendas">
+      <button class="voltar" onclick="irPara(voltarPara || 'resumo')">‹ Voltar</button>
+      <div class="eyebrow">Histórico</div>
+      <h1>Vendas</h1>
+      <p class="sub">Toque numa venda para ver as peças ou fazer um estorno.</p>
+      <input class="input" id="hBusca" placeholder="Buscar por cliente, código ou pagamento" autocomplete="off" oninput="renderHistorico()">
+      <div id="hLista"><div class="vazio">Carregando…</div></div>
+      <button class="btn claro" id="hMais" style="display:none;margin-top:14px" onclick="carregarHistorico(true)">Carregar mais</button>
+    </section>
+
     <!-- RESUMO -->
     <section class="tela" id="t-resumo">
       <div class="eyebrow">Visão geral</div>
@@ -625,6 +652,33 @@
   </div></nav>
 
   <!-- Sheet de precificação -->
+  <!-- Detalhe da venda / estorno -->
+  <div class="veu" id="veuV" onclick="fecharVenda()"></div>
+  <div class="sheet" id="sheetV">
+    <div class="alca"></div>
+    <div class="eyebrow" id="svData"></div>
+    <div class="codigo" id="svTotal"></div>
+    <div class="selo" id="svInfo"></div>
+    <div class="painel" style="margin-top:16px">
+      <div class="painel-titulo"><span class="eyebrow">Peças</span><span class="eyebrow" id="svSel"></span></div>
+      <div id="svItens"></div>
+    </div>
+    <div id="svEstorno">
+      <div id="svFormaWrap">
+        <label class="rotulo">Devolvido à cliente por</label>
+        <div class="pags claro" id="svFormas"></div>
+      </div>
+      <p class="sub" id="svAviso" style="margin:10px 0 0"></p>
+      <div class="acoes">
+        <button class="btn claro" onclick="fecharVenda()">Fechar</button>
+        <button class="btn" id="svEstornar" onclick="estornar()">Estornar</button>
+      </div>
+    </div>
+    <div id="svSemEstorno" class="acoes" style="display:none">
+      <button class="btn claro" style="flex:1" onclick="fecharVenda()">Fechar</button>
+    </div>
+  </div>
+
   <div class="veu" id="veu" onclick="fecharSheet()"></div>
   <div class="sheet" id="sheet">
     <div class="alca"></div>
@@ -789,6 +843,7 @@ function irPara(t){
   $('areaImpressao').style.display = (t === 'etiquetas' && $('areaImpressao').innerHTML) ? 'block' : 'none';
   window.scrollTo(0, 0);
   if (t === 'resumo') carregarResumo();
+  if (t === 'vendas') carregarHistorico();
   if (t === 'condicional' && modoCond === 'lista') carregarConds();
   if (t === 'condicional' && modoCond === 'fiado') carregarFiado();
 }
@@ -1811,10 +1866,10 @@ function renderConta(){
   $('fcReceber').disabled = c.saldo <= 0.005;
   $('fcWhatsBtn').href = linkWhats(c.whats, msgExtrato(c));
   $('fcExtrato').innerHTML = c.linhas.length ? c.linhas.map(l => {
-    const pag = l.tipo === 'Pagamento', data = l.tipo === 'Nova data';
+    const est = l.tipo === 'Estorno', pag = l.tipo === 'Pagamento' || est, data = l.tipo === 'Nova data';
     return `<div class="it">
       <div class="tag${pag ? ' esc' : ''}"><svg><use href="${pag ? '#i-check' : data ? '#i-cal' : '#i-sacola'}"/></svg></div>
-      <div class="info"><div class="nm">${data ? 'Nova data: ' + l.venc : esc(l.tipo)}</div>
+      <div class="info"><div class="nm">${data ? 'Nova data: ' + l.venc : est ? 'Devolução de peças' : esc(l.tipo)}</div>
         <div class="cod">${l.data}${pag && l.forma ? ' · ' + esc(l.forma) : ''}${!pag && !data && l.venc ? ' · combinado ' + l.venc : ''}${l.obs && !data ? ' · ' + esc(l.obs) : ''}</div></div>
       <div class="pr${pag ? ' menos' : ''}">${data ? '' : (pag ? '− ' : '') + fmt(l.valor)}</div></div>`;
   }).join('') : '<div class="vazio">Sem lançamentos</div>';
@@ -1823,7 +1878,7 @@ function renderConta(){
 function msgExtrato(c){
   const ult = c.linhas.filter(l => l.tipo !== 'Nova data').slice(0, 8).reverse();
   return `Oi, ${primeiroNome(c.cliente)}! Aqui é da C&K Modas 🖤\n\nSegue o resumo da sua conta:\n`
-    + ult.map(l => `• ${l.data} ${l.tipo === 'Pagamento' ? 'Pagamento' : l.tipo === 'Compra' ? 'Compra' : 'Saldo anterior'}: ${l.tipo === 'Pagamento' ? '− ' : ''}${fmt(l.valor)}`).join('\n')
+    + ult.map(l => `• ${l.data} ${l.tipo === 'Pagamento' ? 'Pagamento' : l.tipo === 'Estorno' ? 'Devolução de peças' : l.tipo === 'Compra' ? 'Compra' : 'Saldo anterior'}: ${l.tipo === 'Pagamento' || l.tipo === 'Estorno' ? '− ' : ''}${fmt(l.valor)}`).join('\n')
     + `\n\nSaldo: ${fmt(c.saldo)}` + (c.venc && c.saldo > 0.005 ? `\nData combinada: ${c.venc}` : '')
     + `\n\nQualquer dúvida é só chamar. Obrigada!`;
 }
@@ -1933,29 +1988,175 @@ function msgComprovante(f, total, saldo, venc){
     + `\nSaldo total: ${fmt(saldo)}\nData combinada: ${brData(venc)}\n\nObrigada pela preferência!`;
 }
 
+
+/* ================= Histórico de vendas e estorno ================= */
+let hist = [], histTotal = 0, voltarPara = 'resumo', svVenda = null, svSel = new Set(), svForma = 'Dinheiro', svConfirmar = false, svT;
+const FORMAS_DEV = ['Pix', 'Dinheiro', 'Débito', 'Crédito'];
+
+function abrirHistorico(origem){
+  voltarPara = origem || telaAtual || 'resumo';
+  irPara('vendas');
+}
+async function carregarHistorico(mais){
+  if (!mais){ hist = []; $('hLista').innerHTML = '<div class="vazio">Carregando…</div>'; }
+  $('hMais').disabled = true;
+  try{
+    const r = await api('listarVendas', mais ? hist.length : 0, 40);
+    hist = mais ? hist.concat(r.vendas) : r.vendas;
+    histTotal = r.total;
+    renderHistorico();
+  }catch(e){ $('hLista').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; }
+  finally{ $('hMais').disabled = false; }
+}
+function rotuloDia(chave){
+  if (!chave) return 'Sem data';
+  const d = new Date(+chave.slice(0, 4), +chave.slice(4, 6) - 1, +chave.slice(6, 8));
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoje - d) / 86400000);
+  if (dif === 0) return 'Hoje';
+  if (dif === 1) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', {weekday:'short', day:'numeric', month:'short'});
+}
+function renderHistorico(){
+  const q = norm($('hBusca').value);
+  const lista = q ? hist.filter(v => norm(v.cliente + ' ' + v.pagamento + ' ' + v.itens.map(i => i.c + ' ' + i.n).join(' ')).includes(q)) : hist;
+  $('hMais').style.display = !q && hist.length < histTotal ? 'flex' : 'none';
+  if (!lista.length){ $('hLista').innerHTML = '<div class="vazio" style="padding-top:30px">' + (q ? 'Nada encontrado' : 'Nenhuma venda ainda') + '</div>'; return; }
+  const grupos = [];
+  lista.forEach(v => {
+    let g = grupos[grupos.length - 1];
+    if (!g || g.dia !== v.dia){ g = {dia: v.dia, vendas: [], total: 0}; grupos.push(g); }
+    g.vendas.push(v); g.total += v.liquido;
+  });
+  $('hLista').innerHTML = grupos.map(g => `
+    <div class="painel">
+      <div class="painel-titulo"><span class="eyebrow">${rotuloDia(g.dia)}</span><span class="eyebrow">${fmt(g.total)}</span></div>
+      ${g.vendas.map(v => {
+        const i = hist.indexOf(v);
+        const est = v.status === 'Estornada', parc = v.status === 'Estorno parcial';
+        const nomes = v.itens.map(x => x.n || x.c).join(', ');
+        return `<button class="it venda${est ? ' estornada' : ''}" onclick="abrirVenda(${i})">
+          <div class="tag${v.fiado ? ' esc' : ''}"><svg><use href="${v.fiado ? '#i-pessoa' : '#i-sacola'}"/></svg></div>
+          <div class="info"><div class="nm">${esc(v.cliente || v.pagamento)}${est ? ' <span class="mini-selo">Estornada</span>' : parc ? ' <span class="mini-selo">Estorno parcial</span>' : ''}</div>
+            <div class="cod">${esc(v.data.split(' ')[1] || '')} · ${esc(v.cliente ? v.pagamento : '')}${v.cliente ? ' · ' : ''}${esc(nomes)}</div></div>
+          <div class="pr">${fmt(v.liquido)}</div></button>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+/* ---------- Detalhe e estorno ---------- */
+$('svFormas').innerHTML = FORMAS_DEV.map(p => `<button class="pag" data-p="${p}">${p}</button>`).join('');
+$('svFormas').onclick = e => {
+  const b = e.target.closest('.pag'); if (!b) return;
+  svForma = b.dataset.p; marcarForma(); resetSvConfirmar();
+};
+function marcarForma(){ $('svFormas').querySelectorAll('.pag').forEach(x => x.classList.toggle('on', x.dataset.p === svForma)); }
+
+function abrirVenda(i){
+  const v = hist[i]; if (!v) return;
+  svVenda = v; svSel = new Set();
+  svForma = FORMAS_DEV.includes(v.pagamento) ? v.pagamento : 'Dinheiro';
+  marcarForma();
+  $('svData').textContent = v.data + (v.cliente ? ' · ' + v.cliente : '');
+  $('svTotal').textContent = fmt(v.liquido);
+  $('svInfo').textContent = v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '');
+  const restam = v.itens.filter(x => !x.estornada).length;
+  $('svEstorno').style.display = restam ? 'block' : 'none';
+  $('svSemEstorno').style.display = restam ? 'none' : 'flex';
+  // venda de 1 peça: já vem marcada
+  if (restam === 1) svSel.add(v.itens.find(x => !x.estornada).c);
+  renderVendaDet();
+  $('veuV').classList.add('on'); $('sheetV').classList.add('on');
+}
+function renderVendaDet(){
+  const v = svVenda; if (!v) return;
+  $('svItens').innerHTML = v.itens.map(x => {
+    const on = svSel.has(x.c);
+    return `<button class="it dev${x.estornada ? ' voltou' : ''}${on ? ' sel' : ''}" ${x.estornada ? 'disabled' : ''} onclick="alternarEstorno('${x.c}')">
+      <div class="tag"><svg><use href="${x.estornada || on ? '#i-check' : '#i-tag'}"/></svg></div>
+      <div class="info"><div class="nm">${esc(x.n || 'Peça')}</div><div class="cod">${x.c}${x.estornada ? ' · estornada' : on ? ' · vai voltar' : ''}</div></div>
+      <div class="pr">${x.estornada ? '' : fmt(x.v)}</div></button>`;
+  }).join('');
+  const valor = v.itens.filter(x => svSel.has(x.c)).reduce((s, x) => s + x.v, 0);
+  $('svSel').textContent = svSel.size ? svSel.size + (svSel.size === 1 ? ' marcada' : ' marcadas') : 'toque nas que voltaram';
+  $('svFormaWrap').style.display = v.fiado ? 'none' : 'block';
+  $('svAviso').textContent = !svSel.size ? ''
+    : v.fiado ? `${fmt(valor)} sai da conta de ${v.cliente}. Se ela já tiver pago, a diferença é devolvida em dinheiro.`
+    : `Devolver ${fmt(valor)} à cliente. As peças voltam para o estoque.`;
+  resetSvConfirmar();
+}
+function alternarEstorno(c){
+  if (svSel.has(c)) svSel.delete(c); else svSel.add(c);
+  renderVendaDet();
+}
+function resetSvConfirmar(){
+  svConfirmar = false; clearTimeout(svT);
+  const b = $('svEstornar'); if (!b) return;
+  b.classList.remove('confirmar'); b.disabled = !svSel.size;
+  b.textContent = svSel.size ? 'Estornar ' + svSel.size + (svSel.size === 1 ? ' peça' : ' peças') : 'Estornar';
+}
+function fecharVenda(){
+  $('veuV').classList.remove('on'); $('sheetV').classList.remove('on');
+  svVenda = null;
+}
+async function estornar(){
+  const v = svVenda; if (!v || !svSel.size) return;
+  const b = $('svEstornar');
+  const valor = v.itens.filter(x => svSel.has(x.c)).reduce((s, x) => s + x.v, 0);
+  if (!svConfirmar){
+    svConfirmar = true; b.classList.add('confirmar');
+    b.textContent = 'Confirmar estorno de ' + fmt(valor);
+    svT = setTimeout(resetSvConfirmar, 4000);
+    return;
+  }
+  svConfirmar = false; clearTimeout(svT);
+  b.disabled = true; b.textContent = 'Estornando…';
+  try{
+    const r = await api('estornarVenda', v.id, [...svSel], v.fiado ? '' : svForma, '');
+    r.pecas.forEach(c => { const p = CAT.get(c); if (p) p.s = 'Em estoque'; });
+    salvarCat();
+    bip();
+    fecharVenda();
+    const partes = [];
+    if (r.abatidoFiado > 0) partes.push(fmt(r.abatidoFiado) + ' saiu da conta de ' + primeiroNome(r.cliente));
+    if (r.devolvido > 0) partes.push('devolver ' + fmt(r.devolvido) + ' (' + r.forma + ')');
+    toast('Estornado. ' + (partes.join(' · ') || 'Peças de volta ao estoque.'));
+    carregarHistorico();
+    if (v.fiado) carregarFiado();
+  }catch(e){ bip(true); toast(e.message, true); b.disabled = false; resetSvConfirmar(); }
+}
+
 /* ================= Resumo ================= */
 async function carregarResumo(){
   $('rData').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
   try{
     const r = await api('getResumo');
+    const h = r.hoje, m = r.mes;
+    if (!h){ $('rConteudo').innerHTML = '<div class="vazio">Atualize o Code.gs no Apps Script para ver o novo resumo.</div>'; return; }
+    const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+    const formas = Object.keys(h.porForma).filter(f => f !== 'Outros' || h.porForma[f]);
     $('rConteudo').innerHTML = `
       <div class="kpis">
-        <div class="kpi esc"><div class="eyebrow">Vendido hoje</div><div class="v">${fmt(r.hojeTotal)}</div>
-          <div class="d">${r.hojeVendas} ${r.hojeVendas === 1 ? 'venda' : 'vendas'} · ${r.hojePecas} ${r.hojePecas === 1 ? 'peça' : 'peças'}</div></div>
-        <div class="kpi"><div class="eyebrow">No mês</div><div class="v">${fmt(r.mesTotal)}</div><div class="d">${r.mesPecas} peças</div></div>
-        <div class="kpi"><div class="eyebrow">Em estoque</div><div class="v">${r.estoqueQtd}</div><div class="d">${fmt(r.estoqueValor)}</div></div>
-        <div class="kpi largo"><div class="eyebrow">Em condicional</div><div class="v">${r.condQtd} ${r.condQtd === 1 ? 'peça' : 'peças'}</div>
+        <div class="kpi esc"><div class="eyebrow">Entrou no caixa hoje</div><div class="v">${fmt(h.caixa)}</div>
+          <div class="d">Vendas à vista ${fmt(h.aVista)} · Recebido de fiado ${fmt(h.recebidoFiado)}${h.devolvido ? ' · Devoluções − ' + fmt(h.devolvido) : ''}</div>
+          <div class="formas">${formas.map(f => `<div><span>${f}</span><b>${fmt(h.porForma[f])}</b></div>`).join('')}</div></div>
+        <div class="kpi largo"><div class="eyebrow">Vendido hoje</div><div class="v">${fmt(h.vendido)}</div>
+          <div class="d">${pl(h.vendas, 'venda', 'vendas')} · ${pl(h.pecas, 'peça', 'peças')}${h.fiadoVendido ? ' · ' + fmt(h.fiadoVendido) + ' ficou no fiado' : ''}</div></div>
+        <div class="kpi"><div class="eyebrow">Caixa no mês</div><div class="v">${fmt(m.caixa)}</div><div class="d">Vendido ${fmt(m.vendido)}</div></div>
+        <div class="kpi"><div class="eyebrow">Fiado no mês</div><div class="v">${fmt(m.fiadoVendido)}</div><div class="d">${fmt(m.recebidoFiado)} recebido</div></div>
+        <div class="kpi largo"><div class="eyebrow">Em estoque</div><div class="v">${pl(r.estoqueQtd, 'peça', 'peças')}</div><div class="d">${fmt(r.estoqueValor)} em preço de venda</div></div>
+        <div class="kpi largo"><div class="eyebrow">Em condicional</div><div class="v">${pl(r.condQtd, 'peça', 'peças')}</div>
           <div class="d">${fmt(r.condValor)} com as clientes${r.condAtrasados ? ' · ' + r.condAtrasados + (r.condAtrasados === 1 ? ' cliente há mais de 7 dias' : ' clientes há mais de 7 dias') : ''}</div></div>
         <div class="kpi largo"><div class="eyebrow">Fiado a receber</div><div class="v">${fmt(r.fiado.aReceber)}</div>
-          <div class="d">${r.fiado.clientes} ${r.fiado.clientes === 1 ? 'cliente' : 'clientes'}${r.fiado.vencidas ? ' · ' + r.fiado.vencidas + (r.fiado.vencidas === 1 ? ' vencida' : ' vencidas') : ''} · ${fmt(r.fiado.recebidoMes)} recebido no mês</div></div>
+          <div class="d">${pl(r.fiado.clientes, 'cliente', 'clientes')}${r.fiado.vencidas ? ' · ' + pl(r.fiado.vencidas, 'vencida', 'vencidas') : ''}</div></div>
         <div class="kpi largo"><div class="eyebrow">Lucro estimado no mês</div><div class="v">${fmt(r.lucroMes)}</div>
           <div class="d">${r.pecasComCusto ? 'Sobre ' + r.pecasComCusto + (r.pecasComCusto === 1 ? ' peça vendida' : ' peças vendidas') + ' com custo cadastrado' : 'Cadastre o custo das peças para ver o lucro'}</div></div>
       </div>
       <div class="painel">
-        <div class="painel-titulo"><span class="eyebrow">Últimas vendas</span></div>
-        ${r.ultimas.length ? r.ultimas.map(v => `<div class="it"><div class="tag"><svg><use href="#i-sacola"/></svg></div>
-            <div class="info"><div class="nm">${esc(v.pagamento)}</div><div class="cod">${esc(v.data)} · ${v.qtd} ${v.qtd === 1 ? 'peça' : 'peças'}</div></div>
-            <div class="pr">${fmt(v.total)}</div></div>`).join('')
+        <div class="painel-titulo"><span class="eyebrow">Últimas vendas</span><button class="ver-todas" onclick="abrirHistorico('resumo')">Ver todas ›</button></div>
+        ${r.ultimas.length ? r.ultimas.map(v => `<button class="it venda${v.status === 'Estornada' ? ' estornada' : ''}" onclick="abrirHistorico('resumo')"><div class="tag"><svg><use href="#i-sacola"/></svg></div>
+            <div class="info"><div class="nm">${esc(v.cliente || v.pagamento)}${v.status ? ' <span class="mini-selo">' + esc(v.status) + '</span>' : ''}</div><div class="cod">${esc(v.data)} · ${pl(v.qtd, 'peça', 'peças')}${v.cliente ? ' · ' + esc(v.pagamento) : ''}</div></div>
+            <div class="pr">${fmt(v.total)}</div></button>`).join('')
           : '<div class="vazio">Nenhuma venda ainda</div>'}
       </div>`;
   }catch(e){ $('rConteudo').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; }
