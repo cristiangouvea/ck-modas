@@ -272,6 +272,21 @@
   .formas b{color:#fff;font-weight:500;white-space:nowrap}
   .ver-todas{border:0;background:none;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:0}
 
+  /* ---------- Cadastro, diário, aviso de versão ---------- */
+  .seg.tres button{font-size:11px;letter-spacing:.06em}
+  .seg.tres .badge{right:3px;top:9px;transform:none;min-width:15px;height:15px;font-size:9px}
+  .mini-btn{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  .mini-btn svg{width:15px;height:15px}
+  .aviso-lin{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:12px;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);font-size:14px;text-align:left}
+  .aviso-lin b{font-family:var(--serif);font-weight:400;font-size:19px;white-space:nowrap}
+  .aviso-lin.forte{border:1.5px solid var(--ink)}
+  .dia-nav{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  .dia-nav button{flex:0 0 52px;height:52px;border:1px solid var(--line);border-radius:14px;background:var(--paper);font-size:22px;line-height:1}
+  .dia-nav .input{flex:1;text-align:center}
+  .cli-box{border-top:1px solid #262626;margin-top:10px;padding-top:2px}
+  #avisoVersao{display:none;background:#fff;color:#000;border:1.5px solid #000;border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.4}
+  #avisoVersao b{font-weight:600}
+
   @keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes entra{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
   @keyframes laser{0%,100%{transform:translateY(-58px)}50%{transform:translateY(58px)}}
@@ -307,6 +322,7 @@
   <symbol id="i-whats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.6 8.6 0 0 1-12.7 7.6L3 20.5l1.4-4.6a8.6 8.6 0 1 1 16.1-4.3z"/><path d="M9.2 8.6c-.3 2.6 2.7 6 5.6 6.1l1.1-1.3-1.9-1-1 .7c-.9-.4-1.8-1.3-2.2-2.2l.7-1-1-1.9-1.3.6z" stroke-width="1.2"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-pessoa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></symbol>
+  <symbol id="i-presente" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.500M12 8v13M12 8c-1.200-3.500-5.500-4-5.500-1.500S10 8 12 8zM12 8c1.200-3.500 5.500-4 5.500-1.500S14 8 12 8z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
 </svg>
 
@@ -335,12 +351,14 @@
   </header>
 
   <main>
+    <div id="avisoVersao"><b>Falta atualizar o Code.gs.</b> O app já está na versão nova, mas a planilha ainda não. Cole o novo Code.gs no Apps Script e implante uma nova versão para liberar o cadastro de clientes, o diário e o desconto no fiado.</div>
     <!-- VENDER -->
     <section class="tela ativa" id="t-vender">
       <div class="eyebrow">Caixa</div>
       <h1>Nova venda</h1>
       <p class="sub">Toque na câmera e passe as etiquetas, uma após a outra.</p>
       <button class="link-hist" onclick="abrirHistorico('vender')">Vendas feitas · estornos ›</button>
+      <button class="link-hist" style="margin-left:14px" onclick="abrirDiario('vender')">Diário ›</button>
 
       <div class="cam" id="camVender">
         <div class="video" id="camVender-v"></div>
@@ -370,12 +388,16 @@
         <div class="lin"><span>Subtotal</span><b id="vSub">R$ 0,00</b></div>
         <div class="lin"><span>Desconto</span><div class="pct-wrap"><input class="input" id="vDesc" inputmode="decimal" placeholder="0" maxlength="5" oninput="atualizarTotal()"><span>%</span></div></div>
         <div class="lin" id="vDescLin" style="display:none"><span>Valor do desconto</span><b id="vDescVal"></b></div>
+        <div class="cli-box">
+          <label class="rotulo" for="vfNome" style="color:#9d9d9d" id="vfNomeLbl">Cliente (opcional)</label>
+          <input class="input" id="vfNome" list="cClientes" placeholder="Nome da cliente" autocomplete="off" autocapitalize="words" oninput="atualizarCliCaixa()">
+          <div id="vfWhatsWrap" style="display:none">
+            <label class="rotulo" for="vfWhats" style="color:#9d9d9d">WhatsApp</label>
+            <input class="input" id="vfWhats" inputmode="tel" placeholder="(17) 99999-9999" autocomplete="off">
+          </div>
+        </div>
         <div class="pags" id="vPags"></div>
         <div id="vFiado" class="fiado-box" style="display:none">
-          <label class="rotulo" for="vfNome" style="color:#9d9d9d">Cliente</label>
-          <input class="input" id="vfNome" list="cClientes" placeholder="Nome da cliente" autocomplete="off" autocapitalize="words">
-          <label class="rotulo" for="vfWhats" style="color:#9d9d9d">WhatsApp</label>
-          <input class="input" id="vfWhats" inputmode="tel" placeholder="(17) 99999-9999" autocomplete="off">
           <label class="rotulo" for="vfVenc" style="color:#9d9d9d">Data combinada para pagar</label>
           <input class="input" id="vfVenc" type="date">
           <label class="rotulo" for="vfEntrada" style="color:#9d9d9d">Entrada paga agora (opcional)</label>
@@ -427,11 +449,12 @@
 
       <!-- Lista de condicionais em aberto -->
       <div id="cTopo">
-        <div class="eyebrow">Condicional e fiado</div>
+        <div class="eyebrow">Cadastro, condicional e fiado</div>
         <h1>Clientes</h1>
-        <div class="seg">
+        <div class="seg tres">
           <button data-m="lista" class="on" onclick="cModo('lista')">Condicional<span class="badge" id="segCond"></span></button>
           <button data-m="fiado" onclick="cModo('fiado')">Fiado<span class="badge" id="segFiado"></span></button>
+          <button data-m="cad" onclick="cModo('cad')">Cadastro<span class="badge" id="segCad"></span></button>
         </div>
       </div>
 
@@ -512,6 +535,49 @@
         </div>
       </div>
 
+      <!-- CADASTRO: lista de clientes -->
+      <div id="cModo-cad" class="cmodo" style="display:none">
+        <button class="btn" onclick="editarCliente()"><svg><use href="#i-pessoa"/></svg>Nova cliente</button>
+        <div id="kAniv"></div>
+        <input class="input" id="kBusca" placeholder="Buscar cliente pelo nome ou WhatsApp" autocomplete="off" oninput="renderClientesLista()" style="margin-top:14px">
+        <div id="kLista"><div class="vazio">Carregando…</div></div>
+      </div>
+
+      <!-- CADASTRO: ficha da cliente -->
+      <div id="cModo-cli" class="cmodo" style="display:none">
+        <button class="voltar" onclick="cModo('cad')">‹ Clientes</button>
+        <div class="eyebrow" id="kcSub"></div>
+        <h1 id="kcNome"></h1>
+        <div class="kpis" id="kcStats" style="margin-top:14px"></div>
+        <div class="cond-acoes solto">
+          <button onclick="editarCliente(kcAtual)">Editar cadastro</button>
+          <a id="kcWhats" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>WhatsApp</a>
+        </div>
+        <div id="kcAvisos"></div>
+        <div class="painel">
+          <div class="painel-titulo"><span class="eyebrow">Histórico de compras</span><span class="eyebrow" id="kcQtd"></span></div>
+          <div id="kcVendas"><div class="vazio">Carregando…</div></div>
+        </div>
+      </div>
+
+      <!-- CADASTRO: novo / editar -->
+      <div id="cModo-cedit" class="cmodo" style="display:none">
+        <button class="voltar" onclick="voltarEdicao()">‹ Voltar</button>
+        <h1 id="keTitulo">Nova cliente</h1>
+        <div class="painel" style="padding:4px 18px 18px;margin-top:14px">
+          <label class="rotulo" for="keNome">Nome</label>
+          <input class="input" id="keNome" placeholder="Ex.: Maria Souza" autocomplete="off" autocapitalize="words">
+          <label class="rotulo" for="keWhats">WhatsApp</label>
+          <input class="input" id="keWhats" inputmode="tel" placeholder="(17) 99999-9999" autocomplete="off">
+          <label class="rotulo">Aniversário (opcional)</label>
+          <div class="grade2">
+            <select class="input" id="keDia"></select>
+            <select class="input" id="keMes"></select>
+          </div>
+          <button class="btn" id="keSalvar" style="margin-top:18px" onclick="salvarCliente()">Salvar</button>
+        </div>
+      </div>
+
       <!-- FIADO: lista de contas -->
       <div id="cModo-fiado" class="cmodo" style="display:none">
         <button class="btn claro" onclick="abrirSaldoInicial()">+ Conta antiga (caderno)</button>
@@ -529,6 +595,10 @@
           <div class="valor-grande" id="fcSaldo">R$ 0,00</div>
           <div class="fc-venc" id="fcVenc"></div>
 
+          <div id="fcDescWrap" style="margin-top:14px">
+            <div class="lin"><span>Desconto na conta</span><div class="pct-wrap"><input class="input" id="fcDesc" inputmode="decimal" placeholder="0" maxlength="5" autocomplete="off" oninput="aplicarDescFiado()"><span>%</span></div></div>
+            <div class="lin" id="fcDescLin" style="display:none"><span>Valor do desconto</span><b id="fcDescVal"></b></div>
+          </div>
           <label class="rotulo" for="fcValor" style="color:#9d9d9d">Valor recebido</label>
           <input class="input" id="fcValor" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off" oninput="atualizarRestante()">
           <div class="pags" id="fcFormas"></div>
@@ -542,8 +612,9 @@
         </div>
 
         <div class="cond-acoes solto">
-          <button onclick="mudarData()"><svg><use href="#i-cal"/></svg>Mudar data</button>
-          <a id="fcWhatsBtn" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>Enviar extrato</a>
+          <button onclick="mudarData()"><svg><use href="#i-cal"/></svg>Data</button>
+          <a id="fcWhatsBtn" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>Extrato</a>
+          <button onclick="abrirClienteNome(fcAtual && fcAtual.cliente)"><svg><use href="#i-pessoa"/></svg>Ficha</button>
         </div>
         <div class="painel" id="fcMudarBox" style="display:none;padding:4px 18px 18px">
           <label class="rotulo" for="fcMudar">Nova data combinada</label>
@@ -629,9 +700,23 @@
       <div class="eyebrow">Histórico</div>
       <h1>Vendas</h1>
       <p class="sub">Toque numa venda para ver as peças ou fazer um estorno.</p>
-      <input class="input" id="hBusca" placeholder="Buscar por cliente, código ou pagamento" autocomplete="off" oninput="renderHistorico()">
-      <div id="hLista"><div class="vazio">Carregando…</div></div>
-      <button class="btn claro" id="hMais" style="display:none;margin-top:14px" onclick="carregarHistorico(true)">Carregar mais</button>
+      <div class="seg" id="hSeg">
+        <button data-h="hist" class="on" onclick="hModo('hist')">Histórico</button>
+        <button data-h="dia" onclick="hModo('dia')">Diário</button>
+      </div>
+      <div id="hModo-hist">
+        <input class="input" id="hBusca" placeholder="Buscar por cliente, código ou pagamento" autocomplete="off" oninput="renderHistorico()">
+        <div id="hLista"><div class="vazio">Carregando…</div></div>
+        <button class="btn claro" id="hMais" style="display:none;margin-top:14px" onclick="carregarHistorico(true)">Carregar mais</button>
+      </div>
+      <div id="hModo-dia" style="display:none">
+        <div class="dia-nav">
+          <button onclick="mudarDia(-1)" aria-label="Dia anterior">‹</button>
+          <input class="input" type="date" id="dData" onchange="carregarDiario()">
+          <button onclick="mudarDia(1)" aria-label="Próximo dia">›</button>
+        </div>
+        <div id="dConteudo"></div>
+      </div>
     </section>
 
     <!-- RESUMO -->
@@ -809,7 +894,7 @@ async function conectar(){
     store.set('ck_cfg', CFG);
     fecharConfig();
     toast('Conectado');
-    carregarCatalogo(); carregarMult(); avisarAtrasados();
+    carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados();
   }catch(e){
     CFG = antigo;
     toast(e.message, true);
@@ -843,9 +928,10 @@ function irPara(t){
   $('areaImpressao').style.display = (t === 'etiquetas' && $('areaImpressao').innerHTML) ? 'block' : 'none';
   window.scrollTo(0, 0);
   if (t === 'resumo') carregarResumo();
-  if (t === 'vendas') carregarHistorico();
+  if (t === 'vendas') hModo(hModoAtual);
   if (t === 'condicional' && modoCond === 'lista') carregarConds();
   if (t === 'condicional' && modoCond === 'fiado') carregarFiado();
+  if (t === 'condicional' && modoCond === 'cad') carregarClientes();
 }
 /* Bloqueio de tela / troca de app: solta a câmera e religa sozinha ao voltar */
 document.addEventListener('visibilitychange', () => {
@@ -1156,6 +1242,11 @@ async function finalizar(){
     if (!fiado.venc){ toast('Escolha a data combinada', true); return; }
     if (fiado.entrada < 0 || fiado.entrada >= total){ toast('A entrada precisa ser menor que o total', true); return; }
   }
+  let cli = null;
+  if ($('vfNome').value.trim()){
+    cli = {nome: $('vfNome').value.trim().replace(/\s+/g, ' '), whats: $('vfWhats').value.replace(/\D/g, '')};
+    if (cli.whats && cli.whats.length < 10){ toast('WhatsApp incompleto. Digite com DDD ou deixe em branco', true); $('vfWhats').focus(); return; }
+  }
   const b = $('vFinalizar');
   if (!confirmando){   // 1º toque pede confirmação, 2º toque finaliza
     confirmando = true;
@@ -1168,11 +1259,12 @@ async function finalizar(){
   b.disabled = true; b.textContent = 'Registrando…';
   Cam.pausar();
   try{
-    const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado);
+    const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado, cli);
+    if (cli){ CLIENTES[cli.nome] = cli.whats || CLIENTES[cli.nome] || ''; store.set('ck_clientes', CLIENTES); renderClientes(); }
     venda.forEach(i => { const p = CAT.get(i.c); if (p) p.s = 'Vendida'; });
     salvarCat();
     $('sucValor').textContent = fmt(r.total);
-    $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + pagamento + (fiado ? ' · ' + fiado.cliente : vendaCond ? ' · ' + vendaCond.cliente : '');
+    $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + pagamento + (fiado ? ' · ' + fiado.cliente : cli ? ' · ' + cli.nome : vendaCond ? ' · ' + vendaCond.cliente : '');
     if (vendaCond) carregarConds();
     $('sucLink').innerHTML = '';
     if (r.fiado){
@@ -1248,10 +1340,15 @@ async function definirMult(m){
   toast('Multiplicador ' + fmtX(m));
   try{ await api('salvarMultiplicador', m); }catch(e){ toast(e.message, true); }
 }
+let BACKEND_V = 0;
+const VERSAO_MIN = 5;
 async function carregarMult(){
   try{
     const c = await api('config');
     if (c && c.multiplicador){ MULT = c.multiplicador; store.set('ck_mult', MULT); renderMults(); }
+    BACKEND_V = (c && c.versao) || 0;
+    $('avisoVersao').style.display = BACKEND_V < VERSAO_MIN ? 'block' : 'none';
+    $('fcDescWrap').style.display = BACKEND_V < VERSAO_MIN ? 'none' : 'block';
   }catch(e){}
 }
 renderMults();
@@ -1541,11 +1638,12 @@ function cModo(m){
   Cam.desligar();
   modoCond = m;
   document.querySelectorAll('.cmodo').forEach(d => d.style.display = d.id === 'cModo-' + m ? 'block' : 'none');
-  $('cTopo').style.display = (m === 'lista' || m === 'fiado') ? 'block' : 'none';
-  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('cTopo').style.display = (m === 'lista' || m === 'fiado' || m === 'cad') ? 'block' : 'none';
+  document.querySelectorAll('#cTopo .seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   window.scrollTo(0, 0);
   if (m === 'lista') carregarConds();
   if (m === 'fiado') carregarFiado();
+  if (m === 'cad') carregarClientes();
 }
 
 /* ---------- Lista ---------- */
@@ -1563,7 +1661,8 @@ function atualizarBadge(){
   const f = fiados.filter(x => x.vencido).length;
   const marca = (el, n) => { el.textContent = n; el.style.display = n ? 'grid' : 'none'; };
   marca(document.querySelector('.nav button[data-t="condicional"] .badge'), a + f);
-  marca($('segCond'), a); marca($('segFiado'), f);
+  const n = clientes.filter(c => diasAteAniv(c.aniversario) === 0).length;
+  marca($('segCond'), a); marca($('segFiado'), f); marca($('segCad'), n);
 }
 function renderConds(){
   if (!conds.length){ $('cLista').innerHTML = '<div class="vazio" style="padding-top:34px">Nenhum condicional em aberto</div>'; return; }
@@ -1730,6 +1829,7 @@ async function concluirDevolucao(){
     vendaCond = {id: k.id, cliente: k.cliente, whats: k.whats};
     venda = ficaram.map(i => ({c:i.c, n:i.n, p:i.p}));
     renderVenda();
+    clienteNoCaixa(k.cliente, k.whats);
     devCond = null;
     modoCond = 'lista';
     document.querySelectorAll('.cmodo').forEach(d => d.style.display = d.id === 'cModo-lista' ? 'block' : 'none');
@@ -1846,7 +1946,7 @@ async function abrirContaNome(nome){
   if (!nome) return;
   fcAtual = {cliente: nome, saldo: 0, linhas: []};
   $('fcNome').textContent = nome; $('fcExtrato').innerHTML = '<div class="vazio">Carregando…</div>';
-  $('fcRecibo').innerHTML = ''; $('fcValor').value = ''; $('fcNova').value = ''; $('fcMudarBox').style.display = 'none';
+  $('fcRecibo').innerHTML = ''; $('fcValor').value = ''; $('fcNova').value = ''; $('fcDesc').value = ''; $('fcMudarBox').style.display = 'none';
   cModo('fcli');
   try{
     fcAtual = await api('extratoFiado', nome);
@@ -1866,7 +1966,7 @@ function renderConta(){
   $('fcReceber').disabled = c.saldo <= 0.005;
   $('fcWhatsBtn').href = linkWhats(c.whats, msgExtrato(c));
   $('fcExtrato').innerHTML = c.linhas.length ? c.linhas.map(l => {
-    const est = l.tipo === 'Estorno', pag = l.tipo === 'Pagamento' || est, data = l.tipo === 'Nova data';
+    const est = l.tipo === 'Estorno', dsc = l.tipo === 'Desconto', pag = l.tipo === 'Pagamento' || est || dsc, data = l.tipo === 'Nova data';
     return `<div class="it">
       <div class="tag${pag ? ' esc' : ''}"><svg><use href="${pag ? '#i-check' : data ? '#i-cal' : '#i-sacola'}"/></svg></div>
       <div class="info"><div class="nm">${data ? 'Nova data: ' + l.venc : est ? 'Devolução de peças' : esc(l.tipo)}</div>
@@ -1878,14 +1978,28 @@ function renderConta(){
 function msgExtrato(c){
   const ult = c.linhas.filter(l => l.tipo !== 'Nova data').slice(0, 8).reverse();
   return `Oi, ${primeiroNome(c.cliente)}! Aqui é da C&K Modas 🖤\n\nSegue o resumo da sua conta:\n`
-    + ult.map(l => `• ${l.data} ${l.tipo === 'Pagamento' ? 'Pagamento' : l.tipo === 'Estorno' ? 'Devolução de peças' : l.tipo === 'Compra' ? 'Compra' : 'Saldo anterior'}: ${l.tipo === 'Pagamento' || l.tipo === 'Estorno' ? '− ' : ''}${fmt(l.valor)}`).join('\n')
+    + ult.map(l => `• ${l.data} ${l.tipo === 'Pagamento' ? 'Pagamento' : l.tipo === 'Estorno' ? 'Devolução de peças' : l.tipo === 'Desconto' ? 'Desconto' : l.tipo === 'Compra' ? 'Compra' : 'Saldo anterior'}: ${l.tipo === 'Pagamento' || l.tipo === 'Estorno' || l.tipo === 'Desconto' ? '− ' : ''}${fmt(l.valor)}`).join('\n')
     + `\n\nSaldo: ${fmt(c.saldo)}` + (c.venc && c.saldo > 0.005 ? `\nData combinada: ${c.venc}` : '')
     + `\n\nQualquer dúvida é só chamar. Obrigada!`;
 }
+// desconto (%) calculado sobre o saldo da conta
+function descFiado(){
+  if (!fcAtual || BACKEND_V < VERSAO_MIN) return 0;
+  const pct = Math.min(Math.max(num(String($('fcDesc').value || '').replace('%', '')) || 0, 0), 100);
+  return Math.round(fcAtual.saldo * pct) / 100;
+}
+function aplicarDescFiado(){
+  if (!fcAtual) return;
+  const d = descFiado();
+  $('fcValor').value = Math.max(0, fcAtual.saldo - d).toFixed(2).replace('.', ',');
+  atualizarRestante();
+}
 function atualizarRestante(){
   if (!fcAtual) return;
-  const v = moeda($('fcValor').value) || 0;
-  const rest = Math.max(0, Math.round((fcAtual.saldo - v) * 100) / 100);
+  const v = moeda($('fcValor').value) || 0, d = descFiado();
+  $('fcDescLin').style.display = d > 0 ? 'flex' : 'none';
+  $('fcDescVal').textContent = '− ' + fmt(d);
+  const rest = Math.max(0, Math.round((fcAtual.saldo - d - v) * 100) / 100);
   $('fcRestante').textContent = fmt(rest);
   $('fcNovaWrap').style.display = v > 0 && rest > 0.005 ? 'block' : 'none';
   resetFcConfirmar();
@@ -1896,13 +2010,13 @@ function resetFcConfirmar(){
 }
 async function receberPagamento(){
   const c = fcAtual; if (!c) return;
-  const v = moeda($('fcValor').value);
-  if (!(v > 0)){ toast('Digite o valor recebido', true); $('fcValor').focus(); return; }
-  if (v > c.saldo + 0.005){ toast('O valor é maior que o saldo de ' + fmt(c.saldo), true); return; }
+  const v = moeda($('fcValor').value) || 0, d = descFiado();
+  if (!(v > 0) && !(d > 0)){ toast('Digite o valor recebido', true); $('fcValor').focus(); return; }
+  if (v + d > c.saldo + 0.005){ toast('O valor' + (d ? ' com o desconto' : '') + ' passa do saldo de ' + fmt(c.saldo), true); return; }
   const b = $('fcReceber');
   if (!fcConfirmar){
     fcConfirmar = true; b.classList.add('confirmar');
-    b.textContent = 'Confirmar ' + fmt(v) + ' · ' + fcForma;
+    b.textContent = 'Confirmar ' + fmt(v) + ' · ' + fcForma + (d ? ' · desc. ' + fmt(d) : '');
     fcT = setTimeout(resetFcConfirmar, 4000);
     return;
   }
@@ -1910,11 +2024,12 @@ async function receberPagamento(){
   b.disabled = true; b.textContent = 'Registrando…';
   try{
     const nova = $('fcNovaWrap').style.display !== 'none' ? $('fcNova').value : '';
-    const r = await api('receberFiado', c.cliente, v, fcForma, nova);
+    const r = await api('receberFiado', c.cliente, v, fcForma, nova, d);
     bip();
-    const recibo = `Oi, ${primeiroNome(r.cliente)}! Aqui é da C&K Modas 🖤\n\nRecebemos seu pagamento de ${fmt(r.recebido)} (${fcForma}). Obrigada!`
+    const recibo = `Oi, ${primeiroNome(r.cliente)}! Aqui é da C&K Modas 🖤\n\nRecebemos seu pagamento de ${fmt(r.recebido)} (${fcForma})${d ? ', com desconto de ' + fmt(d) : ''}. Obrigada!`
       + (r.saldo > 0.005 ? `\nSaldo restante: ${fmt(r.saldo)}` + (nova ? `, combinado para ${brData(nova)}.` : '.') : `\nSua conta está quitada. 🖤`);
     fcAtual = await api('extratoFiado', c.cliente);
+    $('fcDesc').value = '';
     renderConta();
     $('fcRecibo').innerHTML = `<a class="btn" style="margin-top:10px;border:1px solid #333" href="${linkWhats(r.whats, recibo)}" target="_blank" rel="noopener" onclick="setTimeout(()=>$('fcRecibo').innerHTML='',500)"><svg><use href="#i-whats"/></svg>Enviar recibo no WhatsApp</a>`;
     carregarFiado();
@@ -1974,13 +2089,21 @@ autoWhats('vfNome', 'vfWhats');
 function mostrarFiadoCaixa(){
   const on = pagamento === 'Fiado';
   $('vFiado').style.display = on ? 'block' : 'none';
-  if (on){
-    if (!$('vfVenc').value) $('vfVenc').value = isoHoje(30);
-    if (vendaCond && !$('vfNome').value){ $('vfNome').value = vendaCond.cliente; $('vfWhats').value = fmtWhats(vendaCond.whats || CLIENTES[vendaCond.cliente] || ''); }
-  }
+  if (on && !$('vfVenc').value) $('vfVenc').value = isoHoje(30);
+  atualizarCliCaixa();
   atualizarTotal();
 }
-function limparFiadoCaixa(){ ['vfNome', 'vfWhats', 'vfVenc', 'vfEntrada'].forEach(id => $(id).value = ''); }
+// o nome da cliente vale para qualquer venda; no fiado ele é obrigatório
+function atualizarCliCaixa(){
+  const fiado = pagamento === 'Fiado', tem = !!$('vfNome').value.trim();
+  $('vfNomeLbl').textContent = fiado ? 'Cliente' : 'Cliente (opcional)';
+  $('vfWhatsWrap').style.display = fiado || tem ? 'block' : 'none';
+}
+function clienteNoCaixa(nome, whats){
+  $('vfNome').value = nome || ''; $('vfWhats').value = fmtWhats(whats || CLIENTES[nome] || '');
+  atualizarCliCaixa();
+}
+function limparFiadoCaixa(){ ['vfNome', 'vfWhats', 'vfVenc', 'vfEntrada'].forEach(id => $(id).value = ''); atualizarCliCaixa(); }
 function msgComprovante(f, total, saldo, venc){
   return `Oi, ${primeiroNome(f.cliente)}! Aqui é da C&K Modas 🖤\n\n`
     + `Sua compra de hoje ficou registrada na sua conta: ${fmt(total - (f.entrada || 0))}`
@@ -1995,7 +2118,8 @@ const FORMAS_DEV = ['Pix', 'Dinheiro', 'Débito', 'Crédito'];
 
 function abrirHistorico(origem){
   voltarPara = origem || telaAtual || 'resumo';
-  irPara('vendas');
+  hModoAtual = 'hist';
+  if (telaAtual === 'vendas') hModo('hist'); else irPara('vendas');
 }
 async function carregarHistorico(mais){
   if (!mais){ hist = []; $('hLista').innerHTML = '<div class="vazio">Carregando…</div>'; }
@@ -2052,8 +2176,9 @@ $('svFormas').onclick = e => {
 };
 function marcarForma(){ $('svFormas').querySelectorAll('.pag').forEach(x => x.classList.toggle('on', x.dataset.p === svForma)); }
 
-function abrirVenda(i){
-  const v = hist[i]; if (!v) return;
+function abrirVenda(i){ abrirVendaObj(hist[i]); }
+function abrirVendaObj(v){
+  if (!v) return;
   svVenda = v; svSel = new Set();
   svForma = FORMAS_DEV.includes(v.pagamento) ? v.pagamento : 'Dinheiro';
   marcarForma();
@@ -2121,9 +2246,236 @@ async function estornar(){
     if (r.abatidoFiado > 0) partes.push(fmt(r.abatidoFiado) + ' saiu da conta de ' + primeiroNome(r.cliente));
     if (r.devolvido > 0) partes.push('devolver ' + fmt(r.devolvido) + ' (' + r.forma + ')');
     toast('Estornado. ' + (partes.join(' · ') || 'Peças de volta ao estoque.'));
-    carregarHistorico();
-    if (v.fiado) carregarFiado();
+    aposEstorno(v);
   }catch(e){ bip(true); toast(e.message, true); b.disabled = false; resetSvConfirmar(); }
+}
+
+
+/* ================= Cadastro de clientes ================= */
+let clientes = [], kcAtual = null, kEditOrig = '';
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+$('keDia').innerHTML = '<option value="">Dia</option>' + Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+$('keMes').innerHTML = '<option value="">Mês</option>' + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+$('keWhats').addEventListener('blur', () => { $('keWhats').value = fmtWhats($('keWhats').value); });
+
+// dias até o próximo aniversário ("dd/MM"); 0 = hoje
+function diasAteAniv(a){
+  const m = String(a || '').match(/^(\d{2})\/(\d{2})$/); if (!m) return null;
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  let d = new Date(hoje.getFullYear(), +m[2] - 1, +m[1]);
+  if (d < hoje) d = new Date(hoje.getFullYear() + 1, +m[2] - 1, +m[1]);
+  return Math.round((d - hoje) / 86400000);
+}
+function anivTexto(a){
+  const n = diasAteAniv(a); if (n === null) return '';
+  return n === 0 ? 'Aniversário hoje' : n === 1 ? 'Aniversário amanhã' : 'Aniversário ' + a;
+}
+function msgParabens(nome){
+  return `Feliz aniversário, ${primeiroNome(nome)}! 🎉\n\nA C&K Modas deseja a você um dia lindo, cheio de alegria. Obrigada por fazer parte da nossa história! 🖤`;
+}
+
+async function carregarClientes(silencioso){
+  try{
+    clientes = await api('listarClientes');
+    CLIENTES = {};
+    clientes.forEach(c => { CLIENTES[c.nome] = c.whats || ''; });
+    store.set('ck_clientes', CLIENTES); renderClientes();
+    renderClientesLista();
+    return true;
+  }catch(e){
+    if (!silencioso) $('kLista').innerHTML = '<div class="vazio">' + esc(BACKEND_V < 5 ? 'Atualize o Code.gs no Apps Script para usar o cadastro de clientes.' : e.message) + '</div>';
+    return false;
+  }
+}
+function renderClientesLista(){
+  // aniversariantes dos próximos 30 dias
+  const aniv = clientes.map(c => ({c, n: diasAteAniv(c.aniversario)})).filter(x => x.n !== null && x.n <= 30).sort((a, b) => a.n - b.n);
+  $('kAniv').innerHTML = aniv.length ? `<div class="painel aniv">
+      <div class="painel-titulo"><span class="eyebrow">Aniversariantes</span><span class="eyebrow">próximos 30 dias</span></div>
+      ${aniv.map(x => `<div class="it">
+        <div class="tag${x.n === 0 ? ' esc' : ''}"><svg><use href="#i-presente"/></svg></div>
+        <div class="info"><div class="nm">${esc(x.c.nome)}</div><div class="cod">${x.n === 0 ? 'Hoje!' : x.n === 1 ? 'Amanhã · ' + x.c.aniversario : x.c.aniversario + ' · em ' + x.n + ' dias'}</div></div>
+        ${x.c.whats ? `<a class="mini-btn" href="${linkWhats(x.c.whats, msgParabens(x.c.nome))}" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>Parabéns</a>` : ''}
+      </div>`).join('')}</div>` : '';
+
+  const q = norm($('kBusca').value), qd = q.replace(/\D/g, '');
+  const lista = q ? clientes.filter(c => norm(c.nome).includes(q) || (qd && c.whats.includes(qd))) : clientes;
+  if (!lista.length){ $('kLista').innerHTML = '<div class="vazio" style="padding-top:30px">' + (q ? 'Nenhuma cliente encontrada' : 'Nenhuma cliente cadastrada ainda') + '</div>'; return; }
+  $('kLista').innerHTML = `<div class="painel"><div class="painel-titulo"><span class="eyebrow">${lista.length} ${lista.length === 1 ? 'cliente' : 'clientes'}</span></div>`
+    + lista.map(c => {
+      const i = clientes.indexOf(c);
+      const sub = [c.compras ? c.compras + (c.compras === 1 ? ' compra' : ' compras') : 'Sem compras', c.ultima ? 'última ' + c.ultima : '', c.fiado > 0 ? 'deve ' + fmt(c.fiado) : ''].filter(Boolean).join(' · ');
+      return `<button class="it venda" onclick="abrirCliente(${i})">
+        <div class="tag"><svg><use href="#i-pessoa"/></svg></div>
+        <div class="info"><div class="nm">${esc(c.nome)}</div><div class="cod">${esc(sub)}</div></div>
+        <div class="pr">${c.total ? fmt(c.total) : ''}</div></button>`;
+    }).join('') + '</div>';
+}
+
+/* ---------- Ficha ---------- */
+function abrirCliente(i){ abrirClienteNome(clientes[i] && clientes[i].nome); }
+async function abrirClienteNome(nome){
+  if (!nome) return;
+  kcAtual = nome;
+  $('kcNome').textContent = nome; $('kcSub').textContent = ''; $('kcStats').innerHTML = ''; $('kcAvisos').innerHTML = '';
+  $('kcQtd').textContent = ''; $('kcVendas').innerHTML = '<div class="vazio">Carregando…</div>';
+  if (telaAtual !== 'condicional') irPara('condicional');
+  cModo('cli');
+  try{
+    const c = await api('historicoCliente', nome);
+    if (kcAtual !== nome) return;
+    kcFicha = c;
+    renderFicha();
+  }catch(e){ $('kcVendas').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; }
+}
+let kcFicha = null;
+function renderFicha(){
+  const c = kcFicha; if (!c) return;
+  $('kcNome').textContent = c.nome;
+  $('kcSub').textContent = [fmtWhats(c.whats), anivTexto(c.aniversario)].filter(Boolean).join(' · ') || 'Sem WhatsApp cadastrado';
+  const w = $('kcWhats');
+  if (c.whats){ w.href = linkWhats(c.whats, diasAteAniv(c.aniversario) === 0 ? msgParabens(c.nome) : `Oi, ${primeiroNome(c.nome)}! Aqui é da C&K Modas 🖤`); w.style.display = 'flex'; }
+  else w.style.display = 'none';
+  $('kcStats').innerHTML = `
+    <div class="kpi esc"><div class="eyebrow">Total em compras</div><div class="v">${fmt(c.total)}</div>
+      <div class="d">${c.compras} ${c.compras === 1 ? 'compra' : 'compras'} · ${c.pecas} ${c.pecas === 1 ? 'peça' : 'peças'}${c.ultima ? ' · última em ' + c.ultima : ''}</div></div>`;
+  $('kcAvisos').innerHTML =
+    (c.fiado > 0 ? `<button class="aviso-lin${c.fiadoVencido ? ' forte' : ''}" onclick="abrirContaNome(kcAtual)"><span>Fiado em aberto${c.fiadoVenc ? ' · ' + (c.fiadoVencido ? 'venceu ' : 'combinado ') + c.fiadoVenc : ''}</span><b>${fmt(c.fiado)} ›</b></button>` : '')
+    + (c.condPecas > 0 ? `<button class="aviso-lin" onclick="cModo('lista')"><span>Em condicional</span><b>${c.condPecas} ${c.condPecas === 1 ? 'peça' : 'peças'} ›</b></button>` : '');
+  $('kcQtd').textContent = c.vendas.length ? c.vendas.length + (c.vendas.length === 1 ? ' venda' : ' vendas') : '';
+  $('kcVendas').innerHTML = c.vendas.length ? c.vendas.map((v, i) => linhaVenda(v, `abrirVendaObj(kcFicha.vendas[${i}])`, true)).join('')
+    : '<div class="vazio">Nenhuma compra registrada no nome dela ainda</div>';
+}
+
+/* ---------- Novo / editar ---------- */
+function editarCliente(nome){
+  kEditOrig = nome || '';
+  const c = nome ? (clientes.find(x => x.nome === nome) || kcFicha || {nome}) : {nome: '', whats: '', aniversario: ''};
+  $('keTitulo').textContent = nome ? 'Editar cliente' : 'Nova cliente';
+  $('keNome').value = c.nome || ''; $('keWhats').value = fmtWhats(c.whats || '');
+  const m = String(c.aniversario || '').match(/^(\d{2})\/(\d{2})$/);
+  $('keDia').value = m ? String(+m[1]) : ''; $('keMes').value = m ? String(+m[2]) : '';
+  cModo('cedit');
+}
+function voltarEdicao(){ if (kEditOrig) abrirClienteNome(kEditOrig); else cModo('cad'); }
+async function salvarCliente(){
+  const nome = $('keNome').value.trim().replace(/\s+/g, ' '), whats = $('keWhats').value.replace(/\D/g, '');
+  const dia = $('keDia').value, mes = $('keMes').value;
+  if (!nome){ toast('Digite o nome da cliente', true); $('keNome').focus(); return; }
+  if (whats && whats.length < 10){ toast('WhatsApp incompleto. Digite com DDD', true); $('keWhats').focus(); return; }
+  if ((dia && !mes) || (!dia && mes)){ toast('Escolha o dia e o mês do aniversário', true); return; }
+  const aniv = dia ? String(dia).padStart(2, '0') + '/' + String(mes).padStart(2, '0') : '';
+  const b = $('keSalvar'); b.disabled = true;
+  try{
+    const r = await api('salvarCliente', kEditOrig, nome, whats, aniv);
+    toast(kEditOrig ? 'Cadastro atualizado' : primeiroNome(r.nome) + ' cadastrada');
+    await carregarClientes(true);
+    abrirClienteNome(r.nome);
+  }catch(e){ toast(BACKEND_V < 5 ? 'Atualize o Code.gs no Apps Script' : e.message, true); }
+  finally{ b.disabled = false; }
+}
+
+/* Aniversariantes do dia: aviso ao abrir o app (uma vez por dia) */
+async function avisarAniversarios(){
+  if (!(await carregarClientes(true))) return;
+  const hoje = clientes.filter(c => diasAteAniv(c.aniversario) === 0);
+  const chave = new Date().toDateString();
+  if (hoje.length && store.get('ck_aviso_aniv') !== chave){
+    store.set('ck_aviso_aniv', chave);
+    setTimeout(() => toast('🎉 Aniversário hoje: ' + hoje.map(c => primeiroNome(c.nome)).join(', ')), 4200);
+  }
+  atualizarBadge();
+}
+
+/* ================= Diário de vendas (fechamento do dia) ================= */
+let hModoAtual = 'hist', diario = null;
+function hModo(m){
+  hModoAtual = m;
+  document.querySelectorAll('#hSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === m));
+  $('hModo-hist').style.display = m === 'hist' ? 'block' : 'none';
+  $('hModo-dia').style.display = m === 'dia' ? 'block' : 'none';
+  if (m === 'dia'){ if (!$('dData').value) $('dData').value = isoHoje(); carregarDiario(); }
+  else carregarHistorico();
+}
+function abrirDiario(origem){
+  voltarPara = origem || telaAtual || 'resumo';
+  hModoAtual = 'dia'; $('dData').value = isoHoje();
+  if (telaAtual === 'vendas') hModo('dia'); else irPara('vendas');
+}
+function mudarDia(n){
+  const p = ($('dData').value || isoHoje()).split('-').map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2] + n);
+  const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (iso > isoHoje()) return;
+  $('dData').value = iso; carregarDiario();
+}
+async function carregarDiario(){
+  const iso = $('dData').value || isoHoje();
+  $('dConteudo').innerHTML = '<div class="vazio">Carregando…</div>';
+  try{
+    const d = await api('diarioVendas', iso);
+    if ($('dData').value && d.iso !== $('dData').value) return;
+    diario = d; renderDiario();
+  }catch(e){ $('dConteudo').innerHTML = '<div class="vazio">' + esc(BACKEND_V < 5 ? 'Atualize o Code.gs no Apps Script para usar o diário.' : e.message) + '</div>'; }
+}
+function textoDiario(d){
+  const r = d.resumo, p = d.iso.split('-').map(Number);
+  const sem = new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('pt-BR', {weekday: 'long'});
+  const formas = Object.keys(r.porForma).filter(f => r.porForma[f]);
+  return `*C&K Modas · Fechamento de ${d.data}* (${sem})\n\n`
+    + `*Entrou no caixa: ${fmt(r.caixa)}*\n` + (formas.length ? formas.map(f => `• ${f}: ${fmt(r.porForma[f])}`).join('\n') + '\n' : '')
+    + `\nVendido: ${fmt(r.vendido)} (${r.vendas} ${r.vendas === 1 ? 'venda' : 'vendas'}, ${r.pecas} ${r.pecas === 1 ? 'peça' : 'peças'})`
+    + `\n• À vista: ${fmt(r.aVista)}\n• No fiado: ${fmt(r.fiadoVendido)}`
+    + `\n\nRecebido de fiado: ${fmt(r.recebidoFiado)}`
+    + (r.devolvido ? `\nDevoluções: − ${fmt(r.devolvido)}` : '')
+    + (d.vendas.length ? `\n\n*Vendas*\n` + d.vendas.map(v => `• ${v.data.split(' ')[1] || ''} ${v.cliente ? v.cliente + ' · ' : ''}${v.pagamento}: ${fmt(v.liquido)}${v.status ? ' (' + v.status.toLowerCase() + ')' : ''}`).join('\n') : '');
+}
+function renderDiario(){
+  const d = diario, r = d.resumo;
+  const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  const formas = Object.keys(r.porForma).filter(f => f !== 'Outros' || r.porForma[f]);
+  const vazio = !d.vendas.length && !d.recebimentos.length && !d.estornos.length;
+  $('dConteudo').innerHTML = `
+    <div class="kpis">
+      <div class="kpi esc"><div class="eyebrow">Entrou no caixa</div><div class="v">${fmt(r.caixa)}</div>
+        <div class="d">Vendas à vista ${fmt(r.aVista)} · Recebido de fiado ${fmt(r.recebidoFiado)}${r.devolvido ? ' · Devoluções − ' + fmt(r.devolvido) : ''}</div>
+        <div class="formas">${formas.map(f => `<div><span>${f}</span><b>${fmt(r.porForma[f])}</b></div>`).join('')}</div></div>
+      <div class="kpi"><div class="eyebrow">Vendido</div><div class="v">${fmt(r.vendido)}</div><div class="d">${pl(r.vendas, 'venda', 'vendas')} · ${pl(r.pecas, 'peça', 'peças')}</div></div>
+      <div class="kpi"><div class="eyebrow">No fiado</div><div class="v">${fmt(r.fiadoVendido)}</div><div class="d">ficou na conta</div></div>
+    </div>
+    ${vazio ? '<div class="vazio" style="padding-top:26px">Nenhum movimento neste dia</div>' : ''}
+    ${d.vendas.length ? `<div class="painel"><div class="painel-titulo"><span class="eyebrow">Vendas do dia</span><span class="eyebrow">${d.vendas.length}</span></div>
+      ${d.vendas.map((v, i) => linhaVenda(v, `abrirVendaObj(diario.vendas[${i}])`)).join('')}</div>` : ''}
+    ${d.recebimentos.length ? `<div class="painel"><div class="painel-titulo"><span class="eyebrow">Recebido de fiado</span><span class="eyebrow">${fmt(r.recebidoFiado)}</span></div>
+      ${d.recebimentos.map(x => `<div class="it"><div class="tag esc"><svg><use href="#i-check"/></svg></div>
+        <div class="info"><div class="nm">${esc(x.cliente)}</div><div class="cod">${x.hora} · ${esc(x.forma)}${x.entrada ? ' · entrada' : ''}</div></div><div class="pr">${fmt(x.valor)}</div></div>`).join('')}</div>` : ''}
+    ${d.descontos.length ? `<div class="painel"><div class="painel-titulo"><span class="eyebrow">Descontos dados no fiado</span></div>
+      ${d.descontos.map(x => `<div class="it"><div class="tag"><svg><use href="#i-tag"/></svg></div>
+        <div class="info"><div class="nm">${esc(x.cliente)}</div><div class="cod">${x.hora}</div></div><div class="pr menos">− ${fmt(x.valor)}</div></div>`).join('')}</div>` : ''}
+    ${d.estornos.length ? `<div class="painel"><div class="painel-titulo"><span class="eyebrow">Devoluções / estornos</span><span class="eyebrow">${r.devolvido ? '− ' + fmt(r.devolvido) : ''}</span></div>
+      ${d.estornos.map(x => `<div class="it"><div class="tag"><svg><use href="#i-x"/></svg></div>
+        <div class="info"><div class="nm">${esc(x.pecas.join(', '))}</div><div class="cod">${x.hora}${x.cliente ? ' · ' + esc(x.cliente) : ''}${x.devolvido ? ' · devolvido em ' + esc(x.forma) : ''}${x.abatido ? ' · ' + fmt(x.abatido) + ' abatido do fiado' : ''}</div></div>
+        <div class="pr menos">− ${fmt(x.valor)}</div></div>`).join('')}</div>` : ''}
+    <a class="btn" style="margin-top:16px" href="https://wa.me/?text=${encodeURIComponent(textoDiario(d))}" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>Enviar fechamento no WhatsApp</a>`;
+}
+
+/* linha de venda usada no histórico, no diário e na ficha da cliente */
+function linhaVenda(v, acao, mostrarData){
+  const est = v.status === 'Estornada', parc = v.status === 'Estorno parcial';
+  const nomes = v.itens.map(x => x.n || x.c).join(', ');
+  const quando = mostrarData ? v.data.split(' ')[0] : (v.data.split(' ')[1] || '');
+  const titulo = mostrarData ? v.pagamento : (v.cliente || v.pagamento);
+  return `<button class="it venda${est ? ' estornada' : ''}" onclick="${acao}">
+    <div class="tag${v.fiado ? ' esc' : ''}"><svg><use href="${v.fiado ? '#i-pessoa' : '#i-sacola'}"/></svg></div>
+    <div class="info"><div class="nm">${esc(titulo)}${est ? ' <span class="mini-selo">Estornada</span>' : parc ? ' <span class="mini-selo">Estorno parcial</span>' : ''}</div>
+      <div class="cod">${esc(quando)}${!mostrarData && v.cliente ? ' · ' + esc(v.pagamento) : ''} · ${esc(nomes)}</div></div>
+    <div class="pr">${fmt(v.liquido)}</div></button>`;
+}
+// depois de um estorno, atualiza a tela de onde ele foi feito
+function aposEstorno(v){
+  if (telaAtual === 'vendas'){ if (hModoAtual === 'dia') carregarDiario(); else carregarHistorico(); }
+  if (telaAtual === 'condicional' && modoCond === 'cli' && kcAtual) abrirClienteNome(kcAtual);
+  if (v.fiado) carregarFiado();
 }
 
 /* ================= Resumo ================= */
@@ -2140,6 +2492,7 @@ async function carregarResumo(){
         <div class="kpi esc"><div class="eyebrow">Entrou no caixa hoje</div><div class="v">${fmt(h.caixa)}</div>
           <div class="d">Vendas à vista ${fmt(h.aVista)} · Recebido de fiado ${fmt(h.recebidoFiado)}${h.devolvido ? ' · Devoluções − ' + fmt(h.devolvido) : ''}</div>
           <div class="formas">${formas.map(f => `<div><span>${f}</span><b>${fmt(h.porForma[f])}</b></div>`).join('')}</div></div>
+        <button class="btn claro" style="grid-column:1/-1" onclick="abrirDiario('resumo')"><svg><use href="#i-cal"/></svg>Diário de vendas · fechamento do dia</button>
         <div class="kpi largo"><div class="eyebrow">Vendido hoje</div><div class="v">${fmt(h.vendido)}</div>
           <div class="d">${pl(h.vendas, 'venda', 'vendas')} · ${pl(h.pecas, 'peça', 'peças')}${h.fiadoVendido ? ' · ' + fmt(h.fiadoVendido) + ' ficou no fiado' : ''}</div></div>
         <div class="kpi"><div class="eyebrow">Caixa no mês</div><div class="v">${fmt(m.caixa)}</div><div class="d">Vendido ${fmt(m.vendido)}</div></div>
@@ -2163,7 +2516,7 @@ async function carregarResumo(){
 }
 
 /* ================= Início ================= */
-if (CFG){ $('app').style.display = 'block'; carregarCatalogo(); carregarMult(); avisarAtrasados(); }
+if (CFG){ $('app').style.display = 'block'; carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados(); }
 else abrirConfig();
 atualizarSync();
 </script>
