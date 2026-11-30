@@ -183,6 +183,12 @@
   .tela-config .input{background:#121212;border-color:#2a2a2a;color:#fff}
   .tela-config .input:focus{border-color:#fff}
   .tela-config .rotulo{color:#8d8d8d}
+  .tela-config .compartilhar{margin-top:30px;padding-top:24px;border-top:1px solid #222;text-align:center}
+  .tela-config .compartilhar .qr{background:#fff;border-radius:16px;padding:14px;width:200px;height:200px;margin:14px auto 16px}
+  .tela-config .compartilhar .qr svg{width:100%;height:100%}
+  .tela-config .compartilhar .linha-btn{display:flex;gap:10px}
+  .tela-config .compartilhar .linha-btn .btn{flex:1;height:50px;font-size:12px;border:1px solid #333}
+  .tela-config .aviso-seg{color:#9d9d9d;font-size:12px;line-height:1.5;margin-top:14px}
   .tela-config .ajuda{color:#777;font-size:13px;font-weight:300;line-height:1.5;margin-top:18px;text-align:center}
 
   /* ---------- Navegação inferior ---------- */
@@ -357,13 +363,23 @@
 <div id="telaConfig" class="tela-config" style="display:none">
   <img src="data:image/png;base64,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" alt="C&K Modas">
   <div style="max-width:420px;margin:0 auto;width:100%">
-    <label class="rotulo" for="cfgUrl">Link da planilha (Apps Script)</label>
-    <input class="input" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    <label class="rotulo" for="cfgUrl">Link de acesso ou link da planilha</label>
+    <input class="input" id="cfgUrl" placeholder="Cole aqui o link de acesso" autocomplete="off" oninput="colouLinkAcesso()">
     <label class="rotulo" for="cfgPin">PIN</label>
     <input class="input" id="cfgPin" type="password" placeholder="••••••" autocomplete="off">
     <button class="btn branco" style="margin-top:22px" id="cfgBtn" onclick="conectar()">Conectar</button>
     <button class="link" id="cfgVoltar" style="display:none;color:#8d8d8d" onclick="fecharConfig()">Voltar</button>
-    <p class="ajuda">Feito uma vez só em cada celular ou computador.</p>
+    <p class="ajuda" id="cfgAjuda">Feito uma vez só em cada celular ou computador.<br>Já tem o sistema em outro aparelho? Lá, toque na engrenagem e use <b>Conectar outro aparelho</b>.</p>
+    <div class="compartilhar" id="cfgShare" style="display:none">
+      <div class="eyebrow" style="color:#9d9d9d">Conectar outro aparelho</div>
+      <p class="aviso-seg" style="margin-top:8px">No celular novo, aponte a câmera para este código, ou envie o link para você no WhatsApp e abra lá.</p>
+      <div class="qr" id="cfgQr"></div>
+      <div class="linha-btn">
+        <button class="btn" onclick="copiarLinkAcesso()">Copiar link</button>
+        <a class="btn" id="cfgWa" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <p class="aviso-seg">⚠️ Este link já leva a senha. Mande só para você ou para quem trabalha na loja. Se ele cair em mãos erradas, troque o PIN no Apps Script.</p>
+    </div>
   </div>
 </div>
 
@@ -933,11 +949,51 @@ async function api(acao, ...args){
   return j.dados;
 }
 
+/* ---------- Link de acesso: conecta um aparelho novo sem digitar nada ---------- */
+// O link leva o endereço da planilha e o PIN depois do "#", parte que o navegador não envia para nenhum servidor.
+const b64url = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64url = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
+function linkAcesso(){
+  if (!CFG) return '';
+  return location.origin + location.pathname + '#acesso=' + b64url(JSON.stringify({u: CFG.url, p: CFG.pin}));
+}
+function lerLinkAcesso(texto){
+  const m = String(texto || '').match(/acesso=([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  try{
+    const o = JSON.parse(deB64url(m[1]));
+    return o && o.u ? {url: String(o.u), pin: String(o.p || '')} : null;
+  }catch(e){ return null; }
+}
+function colouLinkAcesso(){
+  const a = lerLinkAcesso($('cfgUrl').value);
+  if (!a) return;
+  $('cfgUrl').value = a.url; $('cfgPin').value = a.pin;
+  conectar();
+}
+function mostrarCompartilhar(){
+  const link = linkAcesso();
+  $('cfgShare').style.display = link ? 'block' : 'none';
+  $('cfgAjuda').style.display = link ? 'none' : 'block';
+  if (!link) return;
+  try{
+    const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+    $('cfgQr').innerHTML = qr.createSvgTag({cellSize: 4, margin: 0, scalable: true});
+  }catch(e){ $('cfgQr').style.display = 'none'; }
+  $('cfgWa').href = 'https://wa.me/?text=' + encodeURIComponent('Acesso ao sistema da loja (não compartilhe):\n' + link);
+}
+async function copiarLinkAcesso(){
+  const link = linkAcesso();
+  try{ await navigator.clipboard.writeText(link); toast('Link copiado'); }
+  catch(e){ prompt('Copie o link abaixo:', link); }
+}
+
 function abrirConfig(){
   Cam.desligar();
   $('cfgUrl').value = CFG ? CFG.url : '';
   $('cfgPin').value = CFG ? CFG.pin : '';
   $('cfgVoltar').style.display = CFG ? 'block' : 'none';
+  mostrarCompartilhar();
   $('telaConfig').style.display = 'flex';
   $('app').style.display = 'none';
 }
@@ -946,6 +1002,8 @@ function fecharConfig(){
   $('app').style.display = 'block';
 }
 async function conectar(){
+  const acesso = lerLinkAcesso($('cfgUrl').value);
+  if (acesso){ $('cfgUrl').value = acesso.url; $('cfgPin').value = acesso.pin; }
   const url = $('cfgUrl').value.trim(), pin = $('cfgPin').value.trim();
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){ toast('Cole o link que termina em /exec', true); return; }
   const antigo = CFG;
@@ -2732,7 +2790,16 @@ async function carregarResumo(){
 }
 
 /* ================= Início ================= */
-if (CFG){ $('app').style.display = 'block'; carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados(); }
+const ACESSO_LINK = lerLinkAcesso(location.hash);
+if (ACESSO_LINK){
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+}
+if (ACESSO_LINK && (!CFG || CFG.url !== ACESSO_LINK.url || CFG.pin !== ACESSO_LINK.pin)){
+  abrirConfig();
+  $('cfgUrl').value = ACESSO_LINK.url; $('cfgPin').value = ACESSO_LINK.pin;
+  conectar();
+}
+else if (CFG){ $('app').style.display = 'block'; carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados(); }
 else abrirConfig();
 atualizarSync();
 </script>
