@@ -2854,10 +2854,10 @@ function renderEstoque(){
 
 /* ================= Login por usuário e senha ================= */
 // Endereço da planilha da loja (opcional). Se ficar vazio, o aparelho novo usa o link de acesso.
-const URL_LOJA = '';
+const URL_LOJA = 'https://script.google.com/macros/s/AKfycbxDnU_qRxgi6--ZFz1GT1MlU62phC0dsR8jXRabcyaNdFiwxycfx1eFbbe0Cr1iXC7s/exec';
 const hojeChave = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
 const sessaoValida = () => !!(CFG && CFG.token && CFG.dia === hojeChave());
-const urlConhecida = () => (CFG && CFG.url) || URL_LOJA || '';
+const urlConhecida = () => URL_LOJA || (CFG && CFG.url) || '';
 let trocaObrigatoria = false, senhaDoLogin = '';
 
 ['lgLogo', 'ctLogo'].forEach(id => { try{ $(id).src = document.querySelector('#telaConfig img').src; }catch(e){} });
@@ -3045,6 +3045,11 @@ async function carregarResumo(){
 }
 
 /* ================= Início ================= */
+// endereço fixo da planilha: aparelhos que guardavam outro endereço passam a usar este e fazem o login
+if (URL_LOJA && CFG && CFG.url !== URL_LOJA){
+  CFG = {url: URL_LOJA, v6: true, usuario: CFG.usuario}; store.set('ck_cfg', CFG);
+}
+if (URL_LOJA && !CFG){ CFG = {url: URL_LOJA, v6: true}; store.set('ck_cfg', CFG); }
 const ACESSO_LINK = lerLinkAcesso(location.hash);
 if (ACESSO_LINK){
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
