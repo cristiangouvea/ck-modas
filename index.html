@@ -204,6 +204,10 @@
   .mini-esc{height:32px;padding:0 12px;border:1px solid #333;border-radius:999px;background:none;color:#ddd;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
   #ctLista{margin:10px 0 6px}
   #ctUsuarios .rotulo{text-align:left}
+  body.operador .so-adm{display:none!important}
+  .perfil-esc{display:flex;gap:8px;margin-top:6px}
+  .perfil-esc button{flex:1;height:44px;border:1px solid #333;border-radius:12px;background:none;color:#9d9d9d;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+  .perfil-esc button.on{background:#fff;border-color:#fff;color:#000;font-weight:600}
   .tela-config .ajuda{color:#777;font-size:13px;font-weight:300;line-height:1.5;margin-top:18px;text-align:center}
 
   /* ---------- Navegação inferior ---------- */
@@ -454,6 +458,12 @@
       <input class="input" id="ctNovoNome" placeholder="Ex.: Karen" autocomplete="off" autocapitalize="words">
       <label class="rotulo" for="ctNovoUser">Login (sem espaço nem acento)</label>
       <input class="input" id="ctNovoUser" placeholder="Ex.: karen" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label class="rotulo">Perfil</label>
+      <div class="perfil-esc" id="ctPerfil">
+        <button data-p="Operador" class="on" onclick="escolherPerfil('Operador')">Operador</button>
+        <button data-p="Administrador" onclick="escolherPerfil('Administrador')">Administrador</button>
+      </div>
+      <p class="aviso-seg" id="ctPerfilInfo" style="text-align:left"></p>
       <button class="btn esc" style="margin-top:12px" id="ctCriar" onclick="criarUsuario()">Criar usuário</button>
       <p class="aviso-seg">Todo usuário novo começa com a senha <b>12345</b> e troca no primeiro login.</p>
     </div>
@@ -488,8 +498,8 @@
       <div class="eyebrow">Caixa</div>
       <h1>Nova venda</h1>
       <p class="sub">Toque na câmera e passe as etiquetas, uma após a outra.</p>
-      <button class="link-hist" onclick="abrirHistorico('vender')">Vendas feitas · estornos ›</button>
-      <button class="link-hist" style="margin-left:14px" onclick="abrirDiario('vender')">Diário ›</button>
+      <button class="link-hist so-adm" onclick="abrirHistorico('vender')">Vendas feitas · estornos ›</button>
+      <button class="link-hist so-adm" style="margin-left:14px" onclick="abrirDiario('vender')">Diário ›</button>
 
       <div class="cam" id="camVender">
         <div class="video" id="camVender-v"></div>
@@ -896,10 +906,10 @@
 
   <nav class="nav"><div class="barra">
     <button data-t="vender" class="on"><svg><use href="#i-sacola"/></svg>Vender</button>
-    <button data-t="precificar"><svg><use href="#i-tag"/></svg>Preços</button>
+    <button data-t="precificar" class="so-adm"><svg><use href="#i-tag"/></svg>Preços</button>
     <button data-t="condicional"><svg><use href="#i-pessoa"/></svg>Clientes<span class="badge"></span></button>
-    <button data-t="etiquetas"><svg><use href="#i-qr"/></svg>Etiquetas</button>
-    <button data-t="resumo"><svg><use href="#i-graf"/></svg>Resumo</button>
+    <button data-t="etiquetas" class="so-adm"><svg><use href="#i-qr"/></svg>Etiquetas</button>
+    <button data-t="resumo" class="so-adm"><svg><use href="#i-graf"/></svg>Resumo</button>
   </div></nav>
 
   <!-- Sheet de precificação -->
@@ -914,7 +924,7 @@
       <div class="painel-titulo"><span class="eyebrow">Peças</span><span class="eyebrow" id="svSel"></span></div>
       <div id="svItens"></div>
     </div>
-    <div id="svEstorno">
+    <div id="svEstorno" class="so-adm">
       <div id="svFormaWrap">
         <label class="rotulo">Devolvido à cliente por</label>
         <div class="pags claro" id="svFormas"></div>
@@ -1137,7 +1147,9 @@ async function carregarCatalogo(){
 /* ================= Navegação ================= */
 let telaAtual = 'vender';
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => irPara(b.dataset.t));
+const TELAS_ADM = ['precificar', 'etiquetas', 'resumo', 'vendas'];
 function irPara(t){
+  if (ehOperador() && TELAS_ADM.includes(t)) t = 'vender';
   if (t === telaAtual){ Cam.sanear(); return; }
   Cam.desligar();
   Cam.sanear();
@@ -1600,6 +1612,10 @@ async function carregarMult(){
     const c = await api('config');
     if (c && c.multiplicador){ MULT = c.multiplicador; store.set('ck_mult', MULT); renderMults(); }
     BACKEND_V = (c && c.versao) || 0;
+    if (c && c.perfil && CFG && CFG.v6 && (CFG.perfil !== c.perfil || CFG.nome !== c.nome)){
+      CFG.perfil = c.perfil; CFG.nome = c.nome || CFG.nome; store.set('ck_cfg', CFG);
+    }
+    aplicarPerfil();
     $('avisoVersao').style.display = BACKEND_V < VERSAO_MIN ? 'block' : 'none';
     $('fcDescWrap').style.display = BACKEND_V < VERSAO_MIN ? 'none' : 'block';
   }catch(e){}
@@ -2500,10 +2516,11 @@ function abrirVendaObj(v){
   $('svTotal').textContent = fmt(v.liquido);
   $('svInfo').textContent = v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '') + (v.por ? ' · por ' + v.por : '');
   const restam = v.itens.filter(x => !x.estornada).length;
-  $('svEstorno').style.display = restam ? 'block' : 'none';
-  $('svSemEstorno').style.display = restam ? 'none' : 'flex';
+  const pode = restam > 0 && !ehOperador();      // só o administrador estorna
+  $('svEstorno').style.display = pode ? 'block' : 'none';
+  $('svSemEstorno').style.display = pode ? 'none' : 'flex';
   // venda de 1 peça: já vem marcada
-  if (restam === 1) svSel.add(v.itens.find(x => !x.estornada).c);
+  if (pode && restam === 1) svSel.add(v.itens.find(x => !x.estornada).c);
   renderVendaDet();
   $('veuV').classList.add('on'); $('sheetV').classList.add('on');
 }
@@ -2517,7 +2534,7 @@ function renderVendaDet(){
       <div class="pr">${x.estornada ? '' : fmt(x.v)}</div></button>`;
   }).join('');
   const valor = v.itens.filter(x => svSel.has(x.c)).reduce((s, x) => s + x.v, 0);
-  $('svSel').textContent = svSel.size ? svSel.size + (svSel.size === 1 ? ' marcada' : ' marcadas') : 'toque nas que voltaram';
+  $('svSel').textContent = ehOperador() ? v.itens.length + (v.itens.length === 1 ? ' peça' : ' peças') : svSel.size ? svSel.size + (svSel.size === 1 ? ' marcada' : ' marcadas') : 'toque nas que voltaram';
   $('svFormaWrap').style.display = v.fiado ? 'none' : 'block';
   $('svAviso').textContent = !svSel.size ? ''
     : v.fiado ? `${fmt(valor)} sai da conta de ${v.cliente}. Se ela já tiver pago, a diferença é devolvida em dinheiro.`
@@ -2525,6 +2542,7 @@ function renderVendaDet(){
   resetSvConfirmar();
 }
 function alternarEstorno(c){
+  if (ehOperador()) return;
   if (svSel.has(c)) svSel.delete(c); else svSel.add(c);
   renderVendaDet();
 }
@@ -2879,6 +2897,7 @@ function mostrarLogin(msg){
 function entrarApp(){
   esconderTelas();
   $('app').style.display = 'block';
+  aplicarPerfil();
   carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados();
 }
 function usarPinAntigo(){
@@ -2947,7 +2966,7 @@ function abrirConta(){
   esconderTelas();
   $('telaConta').style.display = 'flex';
   $('ctNome').textContent = (CFG && CFG.nome) || '';
-  $('ctInfo').textContent = 'Usuário: ' + ((CFG && CFG.usuario) || '') + ' · conectado até o fim do dia';
+  $('ctInfo').textContent = 'Usuário: ' + ((CFG && CFG.usuario) || '') + ' · ' + ((CFG && CFG.perfil === 'Administrador') ? 'administrador' : 'operador') + ' · conectado até o fim do dia';
   const link = linkAcesso();
   try{ const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); $('ctQr').innerHTML = qr.createSvgTag({cellSize: 4, margin: 0, scalable: true}); }catch(e){}
   $('ctWa').href = 'https://wa.me/?text=' + encodeURIComponent('Sistema da loja (precisa de usuário e senha):\n' + link);
@@ -2967,8 +2986,9 @@ async function carregarUsuarios(){
   try{
     const us = await api('listarUsuarios');
     $('ctLista').innerHTML = us.map(u => `<div class="u-lin${u.ativo ? '' : ' inativo'}">
-        <div><b>${esc(u.nome)}</b><small>${esc(u.usuario)} · ${u.perfil === 'Administrador' ? 'administrador' : 'usuário'}${u.ativo ? '' : ' · desativado'}${u.trocar && u.ativo ? ' · senha inicial' : ''}${u.voce ? ' · você' : ''}</small></div>
+        <div><b>${esc(u.nome)}</b><small>${esc(u.usuario)} · ${u.perfil === 'Administrador' ? 'administrador' : 'operador'}${u.ativo ? '' : ' · desativado'}${u.trocar && u.ativo ? ' · senha inicial' : ''}${u.voce ? ' · você' : ''}</small></div>
         ${u.voce ? '' : `<div class="u-acoes">
+          <button class="mini-esc" onclick="mudarPerfil('${esc(u.usuario)}', '${u.perfil === 'Administrador' ? 'Operador' : 'Administrador'}')">${u.perfil === 'Administrador' ? 'Tornar operador' : 'Tornar adm'}</button>
           <button class="mini-esc" onclick="resetarSenhaUsuario('${esc(u.usuario)}')">Senha 12345</button>
           <button class="mini-esc" onclick="ativarUsuario('${esc(u.usuario)}', ${!u.ativo})">${u.ativo ? 'Desativar' : 'Ativar'}</button>
         </div>`}
@@ -2980,12 +3000,35 @@ async function criarUsuario(){
   if (!nome || !usuario){ toast('Preencha o nome e o login', true); return; }
   const b = $('ctCriar'); b.disabled = true;
   try{
-    await api('salvarUsuario', usuario, nome, true, true);
-    toast('Usuário ' + usuario + ' criado · senha 12345');
+    await api('salvarUsuario', usuario, nome, true, true, ctPerfil);
+    toast((ctPerfil === 'Administrador' ? 'Administrador ' : 'Operador ') + usuario + ' criado · senha 12345');
     $('ctNovoNome').value = ''; $('ctNovoUser').value = '';
     carregarUsuarios();
   }catch(e){ toast(e.message, true); }
   finally{ b.disabled = false; }
+}
+/* ---------- Perfis: Administrador (tudo) e Operador (vendas, condicional, fiado e clientes) ---------- */
+let ctPerfil = 'Operador';
+const PERFIL_TXT = {
+  Operador: 'Operador: vende, faz condicional, fiado e cadastro de clientes. Não vê resumo, diário, histórico de vendas, preços nem etiquetas.',
+  Administrador: 'Administrador: acesso a tudo, inclusive faturamento, estornos e usuários.'
+};
+function escolherPerfil(p){
+  ctPerfil = p;
+  $('ctPerfil').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  $('ctPerfilInfo').textContent = PERFIL_TXT[p];
+}
+escolherPerfil('Operador');
+function ehOperador(){ return !!(CFG && CFG.v6 && CFG.token && CFG.perfil && CFG.perfil !== 'Administrador'); }
+function aplicarPerfil(){
+  const op = ehOperador();
+  document.body.classList.toggle('operador', op);
+  if (op && TELAS_ADM.includes(telaAtual)) irPara('vender');
+}
+async function mudarPerfil(u, perfil){
+  if (!confirm((perfil === 'Administrador' ? 'Dar acesso de administrador para ' : 'Deixar como operador: ') + u + '?')) return;
+  try{ await api('salvarUsuario', u, '', undefined, false, perfil); toast(u + ' agora é ' + perfil.toLowerCase()); carregarUsuarios(); }
+  catch(e){ toast(e.message, true); }
 }
 async function resetarSenhaUsuario(u){
   if (!confirm('Voltar a senha de ' + u + ' para 12345? Ela vai criar uma nova no próximo login.')) return;
