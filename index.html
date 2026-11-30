@@ -189,6 +189,21 @@
   .tela-config .compartilhar .linha-btn{display:flex;gap:10px}
   .tela-config .compartilhar .linha-btn .btn{flex:1;height:50px;font-size:12px;border:1px solid #333}
   .tela-config .aviso-seg{color:#9d9d9d;font-size:12px;line-height:1.5;margin-top:14px}
+  .cx-login{max-width:420px;margin:0 auto;width:100%}
+  .lg-tit{font-family:var(--serif);font-weight:400;font-size:30px;margin:4px 0 0}
+  .lg-msg{color:#fff;font-size:14px;line-height:1.45;min-height:0;margin:14px 0 0}
+  .lg-msg:empty{margin:0}
+  .tela-config .btn.esc{background:#141414;border:1px solid #2a2a2a;color:#fff}
+  .ct-acoes{display:grid;gap:10px;margin-top:22px}
+  .u-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid #222;text-align:left}
+  .u-lin:first-child{border-top:0}
+  .u-lin b{display:block;font-weight:500}
+  .u-lin small{display:block;color:#8d8d8d;font-size:12px;margin-top:2px}
+  .u-lin.inativo b{color:#777}
+  .u-acoes{display:flex;flex-direction:column;gap:6px}
+  .mini-esc{height:32px;padding:0 12px;border:1px solid #333;border-radius:999px;background:none;color:#ddd;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  #ctLista{margin:10px 0 6px}
+  #ctUsuarios .rotulo{text-align:left}
   .tela-config .ajuda{color:#777;font-size:13px;font-weight:300;line-height:1.5;margin-top:18px;text-align:center}
 
   /* ---------- Navegação inferior ---------- */
@@ -383,13 +398,86 @@
   </div>
 </div>
 
+<!-- ============ LOGIN ============ -->
+<div id="telaLogin" class="tela-config" style="display:none">
+  <img id="lgLogo" alt="C&K Modas">
+  <div class="cx-login">
+    <div id="lgModo-login">
+      <div id="lgLinkWrap" style="display:none">
+        <label class="rotulo" for="lgLink">Link de acesso ou link da planilha</label>
+        <input class="input" id="lgLink" placeholder="Cole aqui o link" autocomplete="off">
+      </div>
+      <label class="rotulo" for="lgUser">Usuário</label>
+      <input class="input" id="lgUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      <label class="rotulo" for="lgSenha">Senha</label>
+      <input class="input" id="lgSenha" type="password" autocomplete="current-password" enterkeyhint="go">
+      <p class="lg-msg" id="lgMsg"></p>
+      <button class="btn branco" style="margin-top:18px" id="lgBtn" onclick="fazerLogin()">Entrar</button>
+      <button class="link" id="lgPin" style="display:none;color:#8d8d8d" onclick="usarPinAntigo()">Entrar com o PIN (planilha ainda não atualizada)</button>
+      <p class="ajuda">O login vale até o fim do dia. Amanhã o app pede de novo.</p>
+    </div>
+
+    <div id="lgModo-trocar" style="display:none">
+      <h2 class="lg-tit" id="tsTit">Crie sua senha</h2>
+      <p class="ajuda" id="tsSub" style="margin:6px 0 4px"></p>
+      <div id="tsAtualWrap">
+        <label class="rotulo" for="tsAtual">Senha atual</label>
+        <input class="input" id="tsAtual" type="password" autocomplete="current-password">
+      </div>
+      <label class="rotulo" for="tsNova">Nova senha</label>
+      <input class="input" id="tsNova" type="password" autocomplete="new-password" placeholder="Pelo menos 6 caracteres">
+      <label class="rotulo" for="tsNova2">Repita a nova senha</label>
+      <input class="input" id="tsNova2" type="password" autocomplete="new-password" enterkeyhint="done">
+      <p class="lg-msg" id="tsMsg"></p>
+      <button class="btn branco" style="margin-top:18px" id="tsBtn" onclick="salvarNovaSenha()">Salvar senha</button>
+      <button class="link" id="tsVoltar" style="color:#8d8d8d" onclick="abrirConta()">Voltar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MINHA CONTA ============ -->
+<div id="telaConta" class="tela-config" style="display:none;justify-content:flex-start">
+  <img id="ctLogo" alt="C&K Modas" style="height:90px;margin-bottom:24px">
+  <div class="cx-login">
+    <div class="eyebrow" style="color:#8d8d8d;text-align:center">Conectado como</div>
+    <h2 class="lg-tit" id="ctNome" style="text-align:center"></h2>
+    <p class="ajuda" id="ctInfo" style="margin-top:4px"></p>
+    <div class="ct-acoes">
+      <button class="btn esc" onclick="mostrarTrocar(false)">Trocar senha</button>
+      <button class="btn esc" onclick="sairDoApp()">Sair deste aparelho</button>
+    </div>
+
+    <div class="compartilhar" id="ctUsuarios" style="display:none">
+      <div class="eyebrow" style="color:#9d9d9d">Usuários</div>
+      <div id="ctLista"></div>
+      <label class="rotulo" for="ctNovoNome">Novo usuário · nome</label>
+      <input class="input" id="ctNovoNome" placeholder="Ex.: Karen" autocomplete="off" autocapitalize="words">
+      <label class="rotulo" for="ctNovoUser">Login (sem espaço nem acento)</label>
+      <input class="input" id="ctNovoUser" placeholder="Ex.: karen" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <button class="btn esc" style="margin-top:12px" id="ctCriar" onclick="criarUsuario()">Criar usuário</button>
+      <p class="aviso-seg">Todo usuário novo começa com a senha <b>12345</b> e troca no primeiro login.</p>
+    </div>
+
+    <div class="compartilhar">
+      <div class="eyebrow" style="color:#9d9d9d">Conectar outro aparelho</div>
+      <p class="aviso-seg" style="margin-top:8px">No celular novo, aponte a câmera para o código (ou envie o link no WhatsApp). Ele abre o app já apontando para a sua planilha; aí é só fazer o login.</p>
+      <div class="qr" id="ctQr"></div>
+      <div class="linha-btn">
+        <button class="btn" onclick="copiarLinkAcesso()">Copiar link</button>
+        <a class="btn" id="ctWa" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+    <button class="link" style="color:#8d8d8d;margin-top:18px" onclick="fecharConta()">Voltar</button>
+  </div>
+</div>
+
 <!-- ============ APP ============ -->
 <div id="app" style="display:none">
   <header class="topo">
     <img src="data:image/png;base64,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" alt="C&K Modas">
     <div class="dir">
       <div class="sync" id="sync"><i></i><span>Online</span></div>
-      <button class="icone-btn" onclick="abrirConfig()" aria-label="Configurações"><svg><use href="#i-engr"/></svg></button>
+      <button class="icone-btn" onclick="CFG && CFG.v6 ? abrirConta() : abrirConfig()" aria-label="Minha conta"><svg><use href="#i-engr"/></svg></button>
     </div>
   </header>
 
@@ -897,6 +985,7 @@ const store = {
 
 let toastT;
 function toast(msg, erro){
+  if (!msg) return;
   const t = $('toast');
   t.classList.toggle('erro', !!erro);
   t.querySelector('use').setAttribute('href', erro ? '#i-alerta' : '#i-check');
@@ -935,7 +1024,7 @@ async function api(acao, ...args){
   let r, j;
   pendentes++; atualizarSync();
   try{
-    r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({pin:CFG.pin, acao, args})});
+    r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({pin:CFG.pin, token:CFG.token, acao, args})});
     j = await r.json();
   }catch(e){
     throw new Error(navigator.onLine ? 'Não consegui falar com a planilha. Confira o link e a implantação.' : 'Sem internet.');
@@ -943,6 +1032,15 @@ async function api(acao, ...args){
     pendentes--; atualizarSync();
   }
   if (!j.ok){
+    if (acao === 'login' && j.auth === false && !j.login) throw new Error('ANTIGO');   // Code.gs ainda sem login
+    if (j.login && acao !== 'login'){
+      if (j.trocar){ if ($('telaLogin').style.display !== 'flex') mostrarTrocar(true); }
+      else {
+        if (CFG){ delete CFG.token; delete CFG.dia; CFG.v6 = true; delete CFG.pin; store.set('ck_cfg', CFG); }
+        if ($('telaLogin').style.display !== 'flex') mostrarLogin(CFG && CFG.usuario ? 'Faça o login de novo para continuar.' : '');
+      }
+      throw new Error('');
+    }
     if (j.auth === false){ abrirConfig(); }
     throw new Error(j.erro || 'Erro na planilha.');
   }
@@ -955,7 +1053,8 @@ const b64url = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').re
 const deB64url = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
 function linkAcesso(){
   if (!CFG) return '';
-  return location.origin + location.pathname + '#acesso=' + b64url(JSON.stringify({u: CFG.url, p: CFG.pin}));
+  const dados = CFG.v6 ? {u: CFG.url} : {u: CFG.url, p: CFG.pin};
+  return location.origin + location.pathname + '#acesso=' + b64url(JSON.stringify(dados));
 }
 function lerLinkAcesso(texto){
   const m = String(texto || '').match(/acesso=([A-Za-z0-9_-]+)/);
@@ -2399,7 +2498,7 @@ function abrirVendaObj(v){
   marcarForma();
   $('svData').textContent = v.data + (v.cliente ? ' · ' + v.cliente : '');
   $('svTotal').textContent = fmt(v.liquido);
-  $('svInfo').textContent = v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '');
+  $('svInfo').textContent = v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '') + (v.por ? ' · por ' + v.por : '');
   const restam = v.itens.filter(x => !x.estornada).length;
   $('svEstorno').style.display = restam ? 'block' : 'none';
   $('svSemEstorno').style.display = restam ? 'none' : 'flex';
@@ -2752,6 +2851,162 @@ function renderEstoque(){
     </div>` + (lista.length > stLimite ? `<button class="btn claro" style="margin-top:14px" onclick="stLimite += 200; renderEstoque()">Mostrar mais (${lista.length - stLimite})</button>` : '');
 }
 
+
+/* ================= Login por usuário e senha ================= */
+// Endereço da planilha da loja (opcional). Se ficar vazio, o aparelho novo usa o link de acesso.
+const URL_LOJA = '';
+const hojeChave = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+const sessaoValida = () => !!(CFG && CFG.token && CFG.dia === hojeChave());
+const urlConhecida = () => (CFG && CFG.url) || URL_LOJA || '';
+let trocaObrigatoria = false, senhaDoLogin = '';
+
+['lgLogo', 'ctLogo'].forEach(id => { try{ $(id).src = document.querySelector('#telaConfig img').src; }catch(e){} });
+$('lgUser').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('lgSenha').focus(); } });
+$('lgSenha').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); fazerLogin(); } });
+$('tsNova2').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); salvarNovaSenha(); } });
+
+function esconderTelas(){ ['telaConfig', 'telaLogin', 'telaConta', 'app'].forEach(id => $(id).style.display = 'none'); }
+function mostrarLogin(msg){
+  Cam.desligar();
+  esconderTelas();
+  $('telaLogin').style.display = 'flex';
+  $('lgModo-login').style.display = 'block'; $('lgModo-trocar').style.display = 'none';
+  $('lgLinkWrap').style.display = urlConhecida() ? 'none' : 'block';
+  $('lgMsg').textContent = msg || '';
+  if (CFG && CFG.usuario && !$('lgUser').value) $('lgUser').value = CFG.usuario;
+  $('lgSenha').value = '';
+}
+function entrarApp(){
+  esconderTelas();
+  $('app').style.display = 'block';
+  carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados();
+}
+function usarPinAntigo(){
+  abrirConfig();
+  $('cfgUrl').value = urlConhecida();
+}
+
+async function fazerLogin(){
+  let url = urlConhecida();
+  if (!url){
+    const t = $('lgLink').value.trim(), a = lerLinkAcesso(t);
+    url = a ? a.url : t;
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){ $('lgMsg').textContent = 'Cole o link de acesso (ou o link da planilha que termina em /exec).'; return; }
+  }
+  const usuario = $('lgUser').value.trim(), senha = $('lgSenha').value;
+  if (!usuario || !senha){ $('lgMsg').textContent = 'Digite o usuário e a senha.'; return; }
+  const b = $('lgBtn'); b.disabled = true; b.textContent = 'Entrando…'; $('lgMsg').textContent = '';
+  const antes = CFG;
+  CFG = Object.assign({}, CFG || {}, {url});
+  try{
+    const r = await api('login', usuario, senha);
+    CFG = {url, token: r.token, dia: r.dia, usuario: r.usuario, nome: r.nome, perfil: r.perfil, v6: true};
+    store.set('ck_cfg', CFG);
+    if (r.trocar){ senhaDoLogin = senha; mostrarTrocar(true); }
+    else { toast('Olá, ' + primeiroNome(r.nome) + '!'); entrarApp(); }
+  }catch(e){
+    CFG = antes;
+    if (e.message === 'ANTIGO'){
+      $('lgMsg').textContent = 'A planilha ainda está na versão antiga. Atualize o Code.gs no Apps Script ou, por enquanto, entre com o PIN.';
+      $('lgPin').style.display = 'block';
+      if (!CFG){ CFG = {url}; }
+    } else $('lgMsg').textContent = e.message;
+  }finally{ b.disabled = false; b.textContent = 'Entrar'; }
+}
+
+function mostrarTrocar(obrigatoria){
+  trocaObrigatoria = !!obrigatoria;
+  esconderTelas();
+  $('telaLogin').style.display = 'flex';
+  $('lgModo-login').style.display = 'none'; $('lgModo-trocar').style.display = 'block';
+  $('tsTit').textContent = obrigatoria ? 'Crie sua senha' : 'Trocar senha';
+  $('tsSub').textContent = obrigatoria ? 'Primeiro acesso: troque a senha inicial por uma só sua.' : 'Os outros aparelhos com este usuário vão pedir login de novo.';
+  $('tsAtualWrap').style.display = obrigatoria && senhaDoLogin ? 'none' : 'block';
+  $('tsVoltar').style.display = obrigatoria ? 'none' : 'block';
+  ['tsAtual', 'tsNova', 'tsNova2'].forEach(id => $(id).value = '');
+  $('tsMsg').textContent = '';
+}
+async function salvarNovaSenha(){
+  const atual = trocaObrigatoria && senhaDoLogin ? senhaDoLogin : $('tsAtual').value, nova = $('tsNova').value, nova2 = $('tsNova2').value;
+  if (!atual){ $('tsMsg').textContent = 'Digite a senha atual.'; return; }
+  if (nova.length < 6){ $('tsMsg').textContent = 'A nova senha precisa ter pelo menos 6 caracteres.'; return; }
+  if (nova !== nova2){ $('tsMsg').textContent = 'As duas senhas novas não são iguais.'; return; }
+  const b = $('tsBtn'); b.disabled = true; $('tsMsg').textContent = '';
+  try{
+    await api('trocarSenha', atual, nova);
+    senhaDoLogin = '';
+    toast('Senha alterada');
+    if (trocaObrigatoria) entrarApp(); else abrirConta();
+  }catch(e){ $('tsMsg').textContent = e.message; }
+  finally{ b.disabled = false; }
+}
+
+/* ---------- Minha conta ---------- */
+function abrirConta(){
+  Cam.desligar();
+  esconderTelas();
+  $('telaConta').style.display = 'flex';
+  $('ctNome').textContent = (CFG && CFG.nome) || '';
+  $('ctInfo').textContent = 'Usuário: ' + ((CFG && CFG.usuario) || '') + ' · conectado até o fim do dia';
+  const link = linkAcesso();
+  try{ const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); $('ctQr').innerHTML = qr.createSvgTag({cellSize: 4, margin: 0, scalable: true}); }catch(e){}
+  $('ctWa').href = 'https://wa.me/?text=' + encodeURIComponent('Sistema da loja (precisa de usuário e senha):\n' + link);
+  const adm = CFG && CFG.perfil === 'Administrador';
+  $('ctUsuarios').style.display = adm ? 'block' : 'none';
+  if (adm) carregarUsuarios();
+}
+function fecharConta(){ esconderTelas(); $('app').style.display = 'block'; }
+async function sairDoApp(){
+  try{ await api('sair'); }catch(e){}
+  if (CFG){ delete CFG.token; delete CFG.dia; store.set('ck_cfg', CFG); }
+  mostrarLogin('Você saiu deste aparelho.');
+}
+
+async function carregarUsuarios(){
+  $('ctLista').innerHTML = '<p class="aviso-seg">Carregando…</p>';
+  try{
+    const us = await api('listarUsuarios');
+    $('ctLista').innerHTML = us.map(u => `<div class="u-lin${u.ativo ? '' : ' inativo'}">
+        <div><b>${esc(u.nome)}</b><small>${esc(u.usuario)} · ${u.perfil === 'Administrador' ? 'administrador' : 'usuário'}${u.ativo ? '' : ' · desativado'}${u.trocar && u.ativo ? ' · senha inicial' : ''}${u.voce ? ' · você' : ''}</small></div>
+        ${u.voce ? '' : `<div class="u-acoes">
+          <button class="mini-esc" onclick="resetarSenhaUsuario('${esc(u.usuario)}')">Senha 12345</button>
+          <button class="mini-esc" onclick="ativarUsuario('${esc(u.usuario)}', ${!u.ativo})">${u.ativo ? 'Desativar' : 'Ativar'}</button>
+        </div>`}
+      </div>`).join('');
+  }catch(e){ $('ctLista').innerHTML = '<p class="aviso-seg">' + esc(e.message) + '</p>'; }
+}
+async function criarUsuario(){
+  const nome = $('ctNovoNome').value.trim(), usuario = $('ctNovoUser').value.trim().toLowerCase();
+  if (!nome || !usuario){ toast('Preencha o nome e o login', true); return; }
+  const b = $('ctCriar'); b.disabled = true;
+  try{
+    await api('salvarUsuario', usuario, nome, true, true);
+    toast('Usuário ' + usuario + ' criado · senha 12345');
+    $('ctNovoNome').value = ''; $('ctNovoUser').value = '';
+    carregarUsuarios();
+  }catch(e){ toast(e.message, true); }
+  finally{ b.disabled = false; }
+}
+async function resetarSenhaUsuario(u){
+  if (!confirm('Voltar a senha de ' + u + ' para 12345? Ela vai criar uma nova no próximo login.')) return;
+  try{ await api('resetarSenha', u); toast('Senha de ' + u + ' voltou para 12345'); carregarUsuarios(); }
+  catch(e){ toast(e.message, true); }
+}
+async function ativarUsuario(u, ativo){
+  try{ await api('salvarUsuario', u, '', ativo, false); toast(ativo ? u + ' ativado' : u + ' desativado'); carregarUsuarios(); }
+  catch(e){ toast(e.message, true); }
+}
+
+/* Virou o dia: pede o login de novo */
+function conferirDia(){
+  if (CFG && CFG.v6 && CFG.token && CFG.dia !== hojeChave()){
+    delete CFG.token; delete CFG.dia; store.set('ck_cfg', CFG);
+    mostrarLogin('Bom dia! Faça o login para começar o dia.');
+  }
+}
+setInterval(conferirDia, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirDia(); });
+
 /* ================= Resumo ================= */
 async function carregarResumo(){
   $('rData').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
@@ -2794,13 +3049,31 @@ const ACESSO_LINK = lerLinkAcesso(location.hash);
 if (ACESSO_LINK){
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
 }
-if (ACESSO_LINK && (!CFG || CFG.url !== ACESSO_LINK.url || CFG.pin !== ACESSO_LINK.pin)){
+// link de acesso aberto com o app já aberto na mesma aba
+window.addEventListener('hashchange', () => {
+  const a = lerLinkAcesso(location.hash);
+  if (!a) return;
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  if (a.pin){ abrirConfig(); $('cfgUrl').value = a.url; $('cfgPin').value = a.pin; conectar(); return; }
+  if (CFG && CFG.url === a.url && sessaoValida()) return;
+  CFG = {url: a.url, v6: true}; store.set('ck_cfg', CFG);
+  mostrarLogin();
+});
+if (ACESSO_LINK && ACESSO_LINK.pin && (!CFG || CFG.url !== ACESSO_LINK.url || CFG.pin !== ACESSO_LINK.pin)){
+  // link antigo (com PIN): planilha ainda sem login
   abrirConfig();
   $('cfgUrl').value = ACESSO_LINK.url; $('cfgPin').value = ACESSO_LINK.pin;
   conectar();
 }
-else if (CFG){ $('app').style.display = 'block'; carregarCatalogo(); carregarMult().then(avisarAniversarios); avisarAtrasados(); }
-else abrirConfig();
+else if (ACESSO_LINK && !ACESSO_LINK.pin && (!CFG || CFG.url !== ACESSO_LINK.url || !sessaoValida())){
+  // link novo: só o endereço da planilha; falta o login
+  CFG = {url: ACESSO_LINK.url, v6: true}; store.set('ck_cfg', CFG);
+  mostrarLogin();
+}
+else if (sessaoValida()) entrarApp();
+else if (CFG && CFG.pin && !CFG.v6) entrarApp();      // ainda no PIN: se a planilha já tiver login, o app pede
+else if (urlConhecida()) mostrarLogin(CFG && CFG.token ? 'Bom dia! Faça o login para começar o dia.' : '');
+else mostrarLogin();
 atualizarSync();
 </script>
 </body>
