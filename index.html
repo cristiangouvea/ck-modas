@@ -258,7 +258,7 @@
   .sucesso a.btn{margin-top:18px;width:auto;padding:0 22px}
 
   /* ---------- Histórico / estorno / resumo ---------- */
-  .it.venda{width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left}
+  .it.venda{width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left;color:var(--ink)}
   .it.venda.estornada .pr{text-decoration:line-through;color:var(--muted)}
   .mini-selo{display:inline-block;font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:2px 7px;vertical-align:2px;margin-left:4px}
   .it.dev.sel .tag{background:var(--ink);color:#fff}
@@ -286,6 +286,33 @@
   .cli-box{border-top:1px solid #262626;margin-top:10px;padding-top:2px}
   #avisoVersao{display:none;background:#fff;color:#000;border:1.5px solid #000;border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.4}
   #avisoVersao b{font-weight:600}
+
+  /* ---------- Desconto R$/%, autocompletar, estoque ---------- */
+  .desc-wrap{display:flex;gap:6px;align-items:center}
+  .desc-modo{display:flex;gap:2px;border:1px solid #333;border-radius:12px;padding:3px}
+  .desc-modo button{height:40px;min-width:40px;border:0;border-radius:9px;background:transparent;color:#9d9d9d;font-size:14px}
+  .desc-modo button.on{background:#fff;color:#000;font-weight:600}
+  .desc-wrap .input{width:104px;height:48px;text-align:right}
+  .ac-wrap{position:relative}
+  .ac-wrap .input{scroll-margin-top:96px}
+  .ac-lista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:25;display:none;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.22);overflow:hidden;max-height:260px;overflow-y:auto}
+  .ac-lista.on{display:block}
+  .ac-lista button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px;color:var(--ink)}
+  .ac-lista button:first-child{border-top:0}
+  .ac-lista button:active{background:var(--mist)}
+  .ac-lista b{font-weight:700}
+  .ac-lista small{color:var(--muted);font-size:12px;white-space:nowrap}
+  .ac-lista .ac-novo{color:var(--muted);font-size:13px;letter-spacing:.04em}
+  .cli-status{display:flex;align-items:center;gap:8px;font-size:13px;color:#9d9d9d;margin-top:8px}
+  .cli-status svg{width:15px;height:15px}
+  .cli-status.novo{color:#fff}
+  .kpi-link{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+  .kpi-link .eyebrow::after{content:' ›'}
+  .est-ordem{display:flex;gap:8px;margin:12px 0 4px}
+  .est-ordem button{flex:1;height:40px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .est-ordem button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  #stFiltros{margin:4px 0 0}
+  #stFiltros .pag{height:36px;padding:0 13px;font-size:12px}
 
   @keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes entra{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
@@ -386,14 +413,25 @@
 
       <div class="caixa">
         <div class="lin"><span>Subtotal</span><b id="vSub">R$ 0,00</b></div>
-        <div class="lin"><span>Desconto</span><div class="pct-wrap"><input class="input" id="vDesc" inputmode="decimal" placeholder="0" maxlength="5" oninput="atualizarTotal()"><span>%</span></div></div>
+        <div class="lin"><span>Desconto</span><div class="desc-wrap"><div class="desc-modo" id="vDescModo"><button data-m="R$" onclick="setModoDesc('vDesc','R$')">R$</button><button data-m="%" onclick="setModoDesc('vDesc','%')">%</button></div><input class="input" id="vDesc" inputmode="decimal" placeholder="0" maxlength="9" autocomplete="off" oninput="atualizarTotal()"></div></div>
         <div class="lin" id="vDescLin" style="display:none"><span>Valor do desconto</span><b id="vDescVal"></b></div>
         <div class="cli-box">
-          <label class="rotulo" for="vfNome" style="color:#9d9d9d" id="vfNomeLbl">Cliente (opcional)</label>
-          <input class="input" id="vfNome" list="cClientes" placeholder="Nome da cliente" autocomplete="off" autocapitalize="words" oninput="atualizarCliCaixa()">
+          <label class="rotulo" for="vfNome" style="color:#9d9d9d" id="vfNomeLbl">Cliente</label>
+          <div class="ac-wrap">
+            <input class="input" id="vfNome" placeholder="Digite o nome da cliente" autocomplete="off" autocapitalize="words" oninput="atualizarCliCaixa()">
+            <div class="ac-lista" id="vfNomeAc"></div>
+          </div>
+          <div class="cli-status" id="vfCliStatus"></div>
           <div id="vfWhatsWrap" style="display:none">
-            <label class="rotulo" for="vfWhats" style="color:#9d9d9d">WhatsApp</label>
+            <label class="rotulo" for="vfWhats" style="color:#9d9d9d" id="vfWhatsLbl">WhatsApp</label>
             <input class="input" id="vfWhats" inputmode="tel" placeholder="(17) 99999-9999" autocomplete="off">
+          </div>
+          <div id="vfAnivWrap" style="display:none">
+            <label class="rotulo" style="color:#9d9d9d">Aniversário (opcional)</label>
+            <div class="grade2">
+              <select class="input" id="vfDia"></select>
+              <select class="input" id="vfMes"></select>
+            </div>
           </div>
         </div>
         <div class="pags" id="vPags"></div>
@@ -415,8 +453,25 @@
 
     <!-- PRECIFICAR -->
     <section class="tela" id="t-precificar">
-      <div class="eyebrow">Estoque</div>
-      <h1>Precificar</h1>
+      <div class="eyebrow">Peças</div>
+      <h1 id="pTitulo">Precificar</h1>
+      <div class="seg" id="pSeg">
+        <button data-p="prec" class="on" onclick="pModo('prec')">Precificar</button>
+        <button data-p="est" onclick="pModo('est')">Estoque</button>
+      </div>
+
+      <div id="pModo-est" style="display:none">
+        <input class="input" id="stBusca" placeholder="Buscar por código ou nome" autocomplete="off" autocapitalize="characters" oninput="renderEstoque()">
+        <div class="pags claro" id="stFiltros"></div>
+        <div class="est-ordem" id="stOrdem">
+          <button data-o="cod" onclick="ordenarEstoque('cod')">Código</button>
+          <button data-o="nome" onclick="ordenarEstoque('nome')">Nome</button>
+          <button data-o="preco" onclick="ordenarEstoque('preco')">Preço</button>
+        </div>
+        <div id="stLista"><div class="vazio">Carregando…</div></div>
+      </div>
+
+      <div id="pModo-prec">
       <p class="sub">Leia a etiqueta, digite quanto pagou e o preço é sugerido na hora.</p>
       <div class="eyebrow" style="margin-bottom:8px">Multiplicador sobre o custo</div>
       <div class="mults" id="pMults"></div>
@@ -441,6 +496,7 @@
       <div class="painel">
         <div class="painel-titulo"><span class="eyebrow">Precificadas agora</span><span class="eyebrow" id="pQtd"></span></div>
         <div id="pLista"><div class="vazio">As peças que você salvar aparecem aqui</div></div>
+      </div>
       </div>
     </section>
 
@@ -493,7 +549,10 @@
 
         <div class="caixa">
           <label class="rotulo" for="cNome" style="margin-top:0;color:#9d9d9d">Nome da cliente</label>
-          <input class="input" id="cNome" list="cClientes" placeholder="Ex.: Maria Souza" autocomplete="off" autocapitalize="words">
+          <div class="ac-wrap">
+            <input class="input" id="cNome" placeholder="Ex.: Maria Souza" autocomplete="off" autocapitalize="words">
+            <div class="ac-lista" id="cNomeAc"></div>
+          </div>
           <datalist id="cClientes"></datalist>
           <label class="rotulo" for="cWhats" style="color:#9d9d9d">WhatsApp</label>
           <input class="input" id="cWhats" inputmode="tel" placeholder="(17) 99999-9999" autocomplete="off">
@@ -596,7 +655,7 @@
           <div class="fc-venc" id="fcVenc"></div>
 
           <div id="fcDescWrap" style="margin-top:14px">
-            <div class="lin"><span>Desconto na conta</span><div class="pct-wrap"><input class="input" id="fcDesc" inputmode="decimal" placeholder="0" maxlength="5" autocomplete="off" oninput="aplicarDescFiado()"><span>%</span></div></div>
+            <div class="lin"><span>Desconto na conta</span><div class="desc-wrap"><div class="desc-modo" id="fcDescModo"><button data-m="R$" onclick="setModoDesc('fcDesc','R$')">R$</button><button data-m="%" onclick="setModoDesc('fcDesc','%')">%</button></div><input class="input" id="fcDesc" inputmode="decimal" placeholder="0" maxlength="9" autocomplete="off" oninput="aplicarDescFiado()"></div></div>
             <div class="lin" id="fcDescLin" style="display:none"><span>Valor do desconto</span><b id="fcDescVal"></b></div>
           </div>
           <label class="rotulo" for="fcValor" style="color:#9d9d9d">Valor recebido</label>
@@ -638,7 +697,10 @@
         <p class="sub">Para quem já deve na loja (o caderninho). Lance o valor total que ela deve hoje.</p>
         <div class="painel" style="padding:4px 18px 18px">
           <label class="rotulo" for="fiNome">Nome da cliente</label>
-          <input class="input" id="fiNome" list="cClientes" placeholder="Ex.: Maria Souza" autocomplete="off" autocapitalize="words">
+          <div class="ac-wrap">
+            <input class="input" id="fiNome" placeholder="Ex.: Maria Souza" autocomplete="off" autocapitalize="words">
+            <div class="ac-lista" id="fiNomeAc"></div>
+          </div>
           <label class="rotulo" for="fiWhats">WhatsApp</label>
           <input class="input" id="fiWhats" inputmode="tel" placeholder="(17) 99999-9999" autocomplete="off">
           <label class="rotulo" for="fiValor">Quanto ela deve</label>
@@ -1202,18 +1264,44 @@ function renderVenda(){
   atualizarTotal();
 }
 function removerItem(k){ venda.splice(k, 1); renderVenda(); }
+/* Desconto em R$ ou em % (o modo escolhido fica lembrado em cada campo) */
+let DESC_MODO = store.get('ck_desc_modo') || {};
+const modoDesc = id => DESC_MODO[id] === 'R$' ? 'R$' : '%';
+function marcarModoDesc(id){
+  const m = modoDesc(id);
+  $(id + 'Modo').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $(id).placeholder = m === 'R$' ? '0,00' : '0';
+}
+function setModoDesc(id, m){
+  DESC_MODO[id] = m; store.set('ck_desc_modo', DESC_MODO);
+  $(id).value = ''; marcarModoDesc(id);
+  $(id).dispatchEvent(new Event('input'));
+  $(id).focus();
+}
+// devolve o desconto em reais e em porcentagem sobre "base"
+function lerDesc(id, base){
+  const n = num(String($(id).value || '').replace('%', ''));
+  if (!(n > 0) || !(base > 0)) return {valor: 0, pct: 0};
+  if (modoDesc(id) === 'R$'){
+    const valor = Math.round(Math.min(n, base) * 100) / 100;
+    return {valor, pct: valor / base * 100};
+  }
+  const pct = Math.min(n, 100);
+  return {valor: Math.round(base * pct) / 100, pct};
+}
+const fmtPct = p => (Math.round(p * 10) / 10).toLocaleString('pt-BR') + '%';
+['vDesc', 'fcDesc'].forEach(marcarModoDesc);
+
 function calcular(){
   const sub = venda.reduce((s, i) => s + i.p, 0);
-  let pct = num(String($('vDesc').value || '').replace('%', '')) || 0;
-  pct = Math.min(Math.max(pct, 0), 100);
-  const desc = Math.round(sub * pct) / 100;
-  return {sub, pct, desc, total: Math.max(0, sub - desc)};
+  const d = lerDesc('vDesc', sub);
+  return {sub, pct: d.pct, desc: d.valor, total: Math.max(0, sub - d.valor)};
 }
 function atualizarTotal(){
   const {sub, pct, desc, total} = calcular();
   $('vSub').textContent = fmt(sub);
   $('vDescLin').style.display = pct > 0 ? 'flex' : 'none';
-  $('vDescVal').textContent = '− ' + fmt(desc) + ' (' + String(pct).replace('.', ',') + '%)';
+  $('vDescVal').textContent = '− ' + fmt(desc) + ' (' + fmtPct(pct) + ')';
   $('vTotal').textContent = fmt(total);
   if (pagamento === 'Fiado'){
     const ent = Math.max(0, num($('vfEntrada').value) || 0);
@@ -1234,7 +1322,7 @@ async function finalizar(){
   let fiado = null;
   if (pagamento === 'Fiado'){
     fiado = {
-      cliente: $('vfNome').value.trim().replace(/\s+/g, ' '), whats: $('vfWhats').value.replace(/\D/g, ''),
+      cliente: $('vfNome').value.trim().replace(/\s+/g, ' '), whats: $('vfWhats').value.replace(/\D/g, '') || CLIENTES[clienteExistente($('vfNome').value) || ''] || '',
       venc: $('vfVenc').value, entrada: Math.round((num($('vfEntrada').value) || 0) * 100) / 100, formaEntrada: $('vfForma').value
     };
     if (!fiado.cliente){ toast('Digite o nome da cliente do fiado', true); $('vfNome').focus(); return; }
@@ -1242,11 +1330,14 @@ async function finalizar(){
     if (!fiado.venc){ toast('Escolha a data combinada', true); return; }
     if (fiado.entrada < 0 || fiado.entrada >= total){ toast('A entrada precisa ser menor que o total', true); return; }
   }
-  let cli = null;
-  if ($('vfNome').value.trim()){
-    cli = {nome: $('vfNome').value.trim().replace(/\s+/g, ' '), whats: $('vfWhats').value.replace(/\D/g, '')};
-    if (cli.whats && cli.whats.length < 10){ toast('WhatsApp incompleto. Digite com DDD ou deixe em branco', true); $('vfWhats').focus(); return; }
-  }
+  const nomeCli = $('vfNome').value.trim().replace(/\s+/g, ' ');
+  if (!nomeCli){ toast('Digite o nome da cliente', true); $('vfNome').focus(); return; }
+  const existe = clienteExistente(nomeCli);
+  const cli = {nome: existe || nomeCli, whats: $('vfWhats').value.replace(/\D/g, ''), nova: !existe,
+    aniv: $('vfDia').value && $('vfMes').value ? String($('vfDia').value).padStart(2, '0') + '/' + String($('vfMes').value).padStart(2, '0') : ''};
+  if (cli.whats && cli.whats.length < 10){ toast('WhatsApp incompleto. Digite com DDD ou deixe em branco', true); $('vfWhats').focus(); return; }
+  if (cli.nova && ($('vfDia').value ? 1 : 0) + ($('vfMes').value ? 1 : 0) === 1){ toast('Escolha o dia e o mês do aniversário', true); return; }
+  if (fiado) fiado.cliente = cli.nome;
   const b = $('vFinalizar');
   if (!confirmando){   // 1º toque pede confirmação, 2º toque finaliza
     confirmando = true;
@@ -1259,7 +1350,12 @@ async function finalizar(){
   b.disabled = true; b.textContent = 'Registrando…';
   Cam.pausar();
   try{
-    const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado, cli);
+    // cliente nova: cadastra antes, com WhatsApp e aniversário, para a venda já entrar no histórico dela
+    if (cli.nova && BACKEND_V >= VERSAO_MIN){
+      try{ await api('salvarCliente', '', cli.nome, cli.whats, cli.aniv); }
+      catch(e){ if (!/já existe/i.test(e.message)) throw e; }
+    }
+    const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado, {nome: cli.nome, whats: cli.whats});
     if (cli){ CLIENTES[cli.nome] = cli.whats || CLIENTES[cli.nome] || ''; store.set('ck_clientes', CLIENTES); renderClientes(); }
     venda.forEach(i => { const p = CAT.get(i.c); if (p) p.s = 'Vendida'; });
     salvarCat();
@@ -1410,6 +1506,7 @@ async function salvarPreco(){
   const item = {c, n:nome, p:preco, ok:false};
   precificadas.unshift(item); renderPrecificadas();
   fecharSheet();
+  if (pModoAtual === 'est') renderEstoque();
   toast(c + ' · ' + fmt(preco));
   try{
     await api('salvarPeca', c, nome, preco, custo);
@@ -1622,6 +1719,50 @@ function msgLembrete(k){
     + `Quando puder, me avisa se vai ficar com alguma ou se podemos combinar a devolução. Obrigada!`;
 }
 
+/* Autocompletar de clientes: mostra os nomes enquanto digita */
+const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const chaveNome = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+function autoCliente(inputId, whatsId, aoEscolher){
+  const inp = $(inputId), lista = $(inputId + 'Ac');
+  let fecharT;
+  const fechar = () => { lista.classList.remove('on'); lista.innerHTML = ''; };
+  const escolher = nome => {
+    inp.value = nome;
+    if (whatsId && CLIENTES[nome]) $(whatsId).value = fmtWhats(CLIENTES[nome]);
+    fechar();
+    if (aoEscolher) aoEscolher(nome);
+  };
+  const mostrar = () => {
+    const q = semAcento(inp.value.trim());
+    if (!q){ fechar(); return; }
+    const nomes = Object.keys(CLIENTES);
+    const achados = nomes.map(n => {
+      const s = semAcento(n), i = s.indexOf(q);
+      if (i < 0) return null;
+      const inicioPalavra = i === 0 ? 0 : (s[i - 1] === ' ' ? 1 : 2);
+      return {n, i, ord: inicioPalavra};
+    }).filter(Boolean).sort((a, b) => a.ord - b.ord || a.n.localeCompare(b.n, 'pt-BR')).slice(0, 6);
+    const exato = achados.some(x => chaveNome(x.n) === chaveNome(inp.value));
+    if (!achados.length || (exato && achados.length === 1)){ fechar(); return; }
+    lista.innerHTML = achados.map(x => {
+      const ql = q.length, nome = x.n;
+      const destaque = esc(nome.slice(0, x.i)) + '<b>' + esc(nome.slice(x.i, x.i + ql)) + '</b>' + esc(nome.slice(x.i + ql));
+      return `<button type="button" data-n="${esc(nome)}"><span>${destaque}</span><small>${CLIENTES[nome] ? fmtWhats(CLIENTES[nome]) : ''}</small></button>`;
+    }).join('') + (exato ? '' : `<button type="button" class="ac-novo" data-novo="1">Cliente nova: “${esc(inp.value.trim())}”</button>`);
+    lista.classList.add('on');
+  };
+  lista.addEventListener('mousedown', e => e.preventDefault());   // não perde o foco ao tocar
+  lista.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.novo){ fechar(); if (aoEscolher) aoEscolher(inp.value.trim()); return; }
+    escolher(b.dataset.n);
+  });
+  inp.addEventListener('input', () => { clearTimeout(fecharT); mostrar(); });
+  inp.addEventListener('focus', () => { clearTimeout(fecharT); mostrar(); setTimeout(() => inp.scrollIntoView({behavior: 'smooth', block: 'start'}), 250); });
+  inp.addEventListener('blur', () => { clearTimeout(fecharT); fecharT = setTimeout(fechar, 150); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+}
+
 /* Clientes já atendidas (para sugerir nome e WhatsApp) */
 let CLIENTES = store.get('ck_clientes') || {};
 function renderClientes(){
@@ -1633,6 +1774,9 @@ $('cNome').addEventListener('input', () => {
 });
 $('cWhats').addEventListener('blur', () => { $('cWhats').value = fmtWhats($('cWhats').value); });
 renderClientes();
+autoCliente('vfNome', 'vfWhats', () => atualizarCliCaixa());
+autoCliente('cNome', 'cWhats');
+autoCliente('fiNome', 'fiWhats');
 
 function cModo(m){
   Cam.desligar();
@@ -1982,11 +2126,10 @@ function msgExtrato(c){
     + `\n\nSaldo: ${fmt(c.saldo)}` + (c.venc && c.saldo > 0.005 ? `\nData combinada: ${c.venc}` : '')
     + `\n\nQualquer dúvida é só chamar. Obrigada!`;
 }
-// desconto (%) calculado sobre o saldo da conta
+// desconto (R$ ou %) calculado sobre o saldo da conta
 function descFiado(){
   if (!fcAtual || BACKEND_V < VERSAO_MIN) return 0;
-  const pct = Math.min(Math.max(num(String($('fcDesc').value || '').replace('%', '')) || 0, 0), 100);
-  return Math.round(fcAtual.saldo * pct) / 100;
+  return lerDesc('fcDesc', fcAtual.saldo).valor;
 }
 function aplicarDescFiado(){
   if (!fcAtual) return;
@@ -1998,7 +2141,7 @@ function atualizarRestante(){
   if (!fcAtual) return;
   const v = moeda($('fcValor').value) || 0, d = descFiado();
   $('fcDescLin').style.display = d > 0 ? 'flex' : 'none';
-  $('fcDescVal').textContent = '− ' + fmt(d);
+  $('fcDescVal').textContent = '− ' + fmt(d) + (fcAtual.saldo > 0 ? ' (' + fmtPct(d / fcAtual.saldo * 100) + ')' : '');
   const rest = Math.max(0, Math.round((fcAtual.saldo - d - v) * 100) / 100);
   $('fcRestante').textContent = fmt(rest);
   $('fcNovaWrap').style.display = v > 0 && rest > 0.005 ? 'block' : 'none';
@@ -2093,17 +2236,31 @@ function mostrarFiadoCaixa(){
   atualizarCliCaixa();
   atualizarTotal();
 }
-// o nome da cliente vale para qualquer venda; no fiado ele é obrigatório
+// a cliente é obrigatória em toda venda; se não tiver cadastro, ela é cadastrada junto com a venda
+$('vfDia').innerHTML = '<option value="">Dia</option>' + Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+$('vfMes').innerHTML = '<option value="">Mês</option>' + ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'].map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+function clienteExistente(nome){
+  const k = chaveNome(nome);
+  return k ? Object.keys(CLIENTES).find(n => chaveNome(n) === k) || null : null;
+}
 function atualizarCliCaixa(){
-  const fiado = pagamento === 'Fiado', tem = !!$('vfNome').value.trim();
-  $('vfNomeLbl').textContent = fiado ? 'Cliente' : 'Cliente (opcional)';
-  $('vfWhatsWrap').style.display = fiado || tem ? 'block' : 'none';
+  const fiado = pagamento === 'Fiado', nome = $('vfNome').value.trim();
+  const existe = clienteExistente(nome);
+  const st = $('vfCliStatus');
+  if (!nome){ st.innerHTML = ''; st.className = 'cli-status'; }
+  else if (existe){ st.className = 'cli-status'; st.innerHTML = '<svg><use href="#i-check"/></svg>Cliente cadastrada' + (CLIENTES[existe] ? ' · ' + fmtWhats(CLIENTES[existe]) : ''); }
+  else { st.className = 'cli-status novo'; st.innerHTML = '<svg><use href="#i-pessoa"/></svg>Cliente nova · será cadastrada com esta venda'; }
+  const semWhats = existe && !CLIENTES[existe];
+  $('vfWhatsWrap').style.display = nome && (!existe || (fiado && semWhats)) ? 'block' : 'none';
+  $('vfWhatsLbl').textContent = fiado ? 'WhatsApp' : 'WhatsApp (opcional)';
+  $('vfAnivWrap').style.display = nome && !existe ? 'block' : 'none';
+  if (existe && CLIENTES[existe]) $('vfWhats').value = fmtWhats(CLIENTES[existe]);
 }
 function clienteNoCaixa(nome, whats){
   $('vfNome').value = nome || ''; $('vfWhats').value = fmtWhats(whats || CLIENTES[nome] || '');
   atualizarCliCaixa();
 }
-function limparFiadoCaixa(){ ['vfNome', 'vfWhats', 'vfVenc', 'vfEntrada'].forEach(id => $(id).value = ''); atualizarCliCaixa(); }
+function limparFiadoCaixa(){ ['vfNome', 'vfWhats', 'vfVenc', 'vfEntrada', 'vfDia', 'vfMes'].forEach(id => $(id).value = ''); atualizarCliCaixa(); }
 function msgComprovante(f, total, saldo, venc){
   return `Oi, ${primeiroNome(f.cliente)}! Aqui é da C&K Modas 🖤\n\n`
     + `Sua compra de hoje ficou registrada na sua conta: ${fmt(total - (f.entrada || 0))}`
@@ -2478,6 +2635,65 @@ function aposEstorno(v){
   if (v.fiado) carregarFiado();
 }
 
+/* ================= Estoque ================= */
+let pModoAtual = 'prec', stFiltro = 'Em estoque', stOrdem = store.get('ck_st_ordem') || 'cod', stDir = store.get('ck_st_dir') || 1, stLimite = 200;
+const ST_FILTROS = [['Em estoque', 'Em estoque'], ['Condicional', 'Condicional'], ['Vendida', 'Vendidas'], ['', 'Todas']];
+function pModo(m){
+  pModoAtual = m;
+  Cam.desligar(); Cam.sanear();
+  $('pSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === m));
+  $('pModo-est').style.display = m === 'est' ? 'block' : 'none';
+  $('pModo-prec').style.display = m === 'prec' ? 'block' : 'none';
+  $('pTitulo').textContent = m === 'est' ? 'Estoque' : 'Precificar';
+  if (m === 'est'){ stLimite = 200; renderEstoque(); carregarCatalogo().then(() => { if (pModoAtual === 'est') renderEstoque(); }); }
+}
+function verEstoque(){ irPara('precificar'); pModo('est'); }
+function ordenarEstoque(o){
+  if (stOrdem === o) stDir = -stDir; else { stOrdem = o; stDir = 1; }
+  store.set('ck_st_ordem', stOrdem); store.set('ck_st_dir', stDir);
+  renderEstoque();
+}
+$('stFiltros').onclick = e => {
+  const b = e.target.closest('.pag'); if (!b) return;
+  stFiltro = b.dataset.f; stLimite = 200; renderEstoque();
+};
+function renderEstoque(){
+  const todas = [...CAT].map(([c, v]) => ({c, n: v.n || '', p: v.p || 0, s: v.s || ''}));
+  const conta = f => f ? todas.filter(x => x.s === f).length : todas.length;
+  $('stFiltros').innerHTML = ST_FILTROS.map(([f, rot]) => `<button class="pag${f === stFiltro ? ' on' : ''}" data-f="${f}">${rot} · ${conta(f)}</button>`).join('');
+  $('stOrdem').querySelectorAll('button').forEach(b => {
+    const on = b.dataset.o === stOrdem;
+    b.classList.toggle('on', on);
+    b.textContent = {cod: 'Código', nome: 'Nome', preco: 'Preço'}[b.dataset.o] + (on ? (stDir > 0 ? ' ↑' : ' ↓') : '');
+  });
+  const q = semAcento($('stBusca').value.trim());
+  let lista = stFiltro ? todas.filter(x => x.s === stFiltro) : todas;
+  if (q) lista = lista.filter(x => semAcento(x.c + ' ' + x.n).includes(q));
+  const porCod = (a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : 0;
+  lista.sort((a, b) => {
+    let r;
+    if (stOrdem === 'nome'){
+      if (!a.n !== !b.n) return a.n ? -1 : 1;           // sem nome vai sempre para o fim
+      r = a.n.localeCompare(b.n, 'pt-BR', {sensitivity: 'base'});
+    } else if (stOrdem === 'preco') r = a.p - b.p;
+    else r = porCod(a, b);
+    return (r || porCod(a, b)) * stDir;
+  });
+  const total = lista.reduce((s, x) => s + x.p, 0);
+  if (!lista.length){
+    $('stLista').innerHTML = '<div class="vazio" style="padding-top:30px">' + (q ? 'Nenhuma peça encontrada' : CAT.size ? 'Nenhuma peça nesta situação' : 'Nenhuma peça precificada ainda') + '</div>';
+    return;
+  }
+  const selo = s => s === 'Em estoque' ? '' : ` <span class="mini-selo">${esc(s === 'Vendida' ? 'Vendida' : s)}</span>`;
+  $('stLista').innerHTML = `<div class="painel">
+      <div class="painel-titulo"><span class="eyebrow">${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span><span class="eyebrow">${fmt(total)}</span></div>
+      ${lista.slice(0, stLimite).map(x => `<button class="it venda" onclick="abrirPeca('${x.c}')">
+        <div class="tag"><svg><use href="#i-tag"/></svg></div>
+        <div class="info"><div class="nm">${x.n ? esc(x.n) : '<span style="color:var(--muted)">Sem nome</span>'}${selo(x.s)}</div><div class="cod">${x.c}</div></div>
+        <div class="pr">${fmt(x.p)}</div></button>`).join('')}
+    </div>` + (lista.length > stLimite ? `<button class="btn claro" style="margin-top:14px" onclick="stLimite += 200; renderEstoque()">Mostrar mais (${lista.length - stLimite})</button>` : '');
+}
+
 /* ================= Resumo ================= */
 async function carregarResumo(){
   $('rData').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
@@ -2497,7 +2713,7 @@ async function carregarResumo(){
           <div class="d">${pl(h.vendas, 'venda', 'vendas')} · ${pl(h.pecas, 'peça', 'peças')}${h.fiadoVendido ? ' · ' + fmt(h.fiadoVendido) + ' ficou no fiado' : ''}</div></div>
         <div class="kpi"><div class="eyebrow">Caixa no mês</div><div class="v">${fmt(m.caixa)}</div><div class="d">Vendido ${fmt(m.vendido)}</div></div>
         <div class="kpi"><div class="eyebrow">Fiado no mês</div><div class="v">${fmt(m.fiadoVendido)}</div><div class="d">${fmt(m.recebidoFiado)} recebido</div></div>
-        <div class="kpi largo"><div class="eyebrow">Em estoque</div><div class="v">${pl(r.estoqueQtd, 'peça', 'peças')}</div><div class="d">${fmt(r.estoqueValor)} em preço de venda</div></div>
+        <button class="kpi largo kpi-link" onclick="verEstoque()"><div class="eyebrow">Em estoque</div><div class="v">${pl(r.estoqueQtd, 'peça', 'peças')}</div><div class="d">${fmt(r.estoqueValor)} em preço de venda</div></button>
         <div class="kpi largo"><div class="eyebrow">Em condicional</div><div class="v">${pl(r.condQtd, 'peça', 'peças')}</div>
           <div class="d">${fmt(r.condValor)} com as clientes${r.condAtrasados ? ' · ' + r.condAtrasados + (r.condAtrasados === 1 ? ' cliente há mais de 7 dias' : ' clientes há mais de 7 dias') : ''}</div></div>
         <div class="kpi largo"><div class="eyebrow">Fiado a receber</div><div class="v">${fmt(r.fiado.aReceber)}</div>
