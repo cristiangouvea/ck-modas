@@ -126,8 +126,10 @@
   /* formas de pagamento do caixa: 3 em cima, 2 centralizadas embaixo */
   #vPags{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
   #vPags .pag{grid-column:span 2;width:100%;padding:0 4px}
-  #vPags .pag:nth-child(4){grid-column:2 / span 2}
-  #vPags .pag:nth-child(5){grid-column:4 / span 2}
+  body.operador #vPags .pag:nth-child(4){grid-column:2 / span 2}
+  body.operador #vPags .pag:nth-child(5){grid-column:4 / span 2}
+  .brinde-box{border:1px dashed #444;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#bdbdbd;font-size:13px;line-height:1.5}
+  .brinde-box b{color:#fff;font-weight:500}
   .caixa .btn{margin-top:6px}
   .btn.confirmar{animation:respira 1s ease-in-out infinite}
 
@@ -535,7 +537,7 @@
 
       <div class="caixa">
         <div class="lin"><span>Subtotal</span><b id="vSub">R$ 0,00</b></div>
-        <div class="lin"><span>Desconto</span><div class="desc-wrap"><div class="desc-modo" id="vDescModo"><button data-m="R$" onclick="setModoDesc('vDesc','R$')">R$</button><button data-m="%" onclick="setModoDesc('vDesc','%')">%</button></div><input class="input" id="vDesc" inputmode="decimal" placeholder="0" maxlength="9" autocomplete="off" oninput="atualizarTotal()"></div></div>
+        <div class="lin" id="vDescRow"><span>Desconto</span><div class="desc-wrap"><div class="desc-modo" id="vDescModo"><button data-m="R$" onclick="setModoDesc('vDesc','R$')">R$</button><button data-m="%" onclick="setModoDesc('vDesc','%')">%</button></div><input class="input" id="vDesc" inputmode="decimal" placeholder="0" maxlength="9" autocomplete="off" oninput="atualizarTotal()"></div></div>
         <div class="lin" id="vDescLin" style="display:none"><span>Valor do desconto</span><b id="vDescVal"></b></div>
         <div class="cli-box">
           <label class="rotulo" for="vfNome" style="color:#9d9d9d" id="vfNomeLbl">Cliente</label>
@@ -557,6 +559,7 @@
           </div>
         </div>
         <div class="pags" id="vPags"></div>
+        <div id="vBrinde" class="brinde-box" style="display:none"><b>Brinde / doação.</b> A peça sai do estoque sem entrar no caixa. No campo Cliente, escreva para quem foi (ex.: Professora Ana).</div>
         <div id="vFiado" class="fiado-box" style="display:none">
           <label class="rotulo" for="vfVenc" style="color:#9d9d9d">Data combinada para pagar</label>
           <input class="input" id="vfVenc" type="date">
@@ -986,7 +989,7 @@
 /* ================= Utilidades ================= */
 const $ = id => document.getElementById(id);
 const RE_COD = /^CK\d{5}$/;
-const PAGAMENTOS = ['Pix', 'Dinheiro', 'Débito', 'Crédito', 'Fiado'];
+const PAGAMENTOS = ['Pix', 'Dinheiro', 'Débito', 'Crédito', 'Fiado', 'Brinde'];
 const fmt = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = c => String(c || '').trim().toUpperCase();
@@ -1407,15 +1410,21 @@ document.addEventListener('keydown', e => {
 let venda = [], pagamento = PAGAMENTOS[0], confirmando = false, confirmT;
 let vendaCond = null;   // {id, cliente} quando a venda vem de um condicional
 
-$('vPags').innerHTML = PAGAMENTOS.map(p => `<button class="pag${p === pagamento ? ' on' : ''}" data-p="${p}">${p}</button>`).join('');
+$('vPags').innerHTML = PAGAMENTOS.map(p => `<button class="pag${p === pagamento ? ' on' : ''}${p === 'Brinde' ? ' so-adm' : ''}" data-p="${p}">${p}</button>`).join('');
 $('vPags').onclick = e => {
   const b = e.target.closest('.pag'); if (!b) return;
+  if (b.dataset.p === 'Brinde' && BACKEND_V && BACKEND_V < 8){ toast('Atualize o Code.gs na planilha para usar o brinde', true); return; }
   pagamento = b.dataset.p;
   $('vPags').querySelectorAll('.pag').forEach(x => x.classList.toggle('on', x === b));
   resetConfirmar();
   mostrarFiadoCaixa();
 };
 $('vCodigo').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); adicionarDigitado(); } });
+function escolherPagamento(p){
+  pagamento = p;
+  $('vPags').querySelectorAll('.pag').forEach(x => x.classList.toggle('on', x.dataset.p === p));
+  resetConfirmar(); mostrarFiadoCaixa();
+}
 function adicionarDigitado(){ const c = $('vCodigo').value; $('vCodigo').value = ''; adicionar(c); }
 
 async function adicionar(c, daCamera){
@@ -1479,14 +1488,18 @@ const fmtPct = p => (Math.round(p * 10) / 10).toLocaleString('pt-BR') + '%';
 
 function calcular(){
   const sub = venda.reduce((s, i) => s + i.p, 0);
+  if (pagamento === 'Brinde') return {sub, pct: sub > 0 ? 100 : 0, desc: sub, total: 0};
   const d = lerDesc('vDesc', sub);
   return {sub, pct: d.pct, desc: d.valor, total: Math.max(0, sub - d.valor)};
 }
 function atualizarTotal(){
   const {sub, pct, desc, total} = calcular();
   $('vSub').textContent = fmt(sub);
+  const brinde = pagamento === 'Brinde';
+  $('vDescRow').style.display = brinde ? 'none' : 'flex';
   $('vDescLin').style.display = pct > 0 ? 'flex' : 'none';
-  $('vDescVal').textContent = '− ' + fmt(desc) + ' (' + fmtPct(pct) + ')';
+  $('vDescLin').querySelector('span').textContent = brinde ? 'Brinde' : 'Valor do desconto';
+  $('vDescVal').textContent = '− ' + fmt(desc) + (brinde ? '' : ' (' + fmtPct(pct) + ')');
   $('vTotal').textContent = fmt(total);
   if (pagamento === 'Fiado'){
     const ent = Math.max(0, num($('vfEntrada').value) || 0);
@@ -1496,7 +1509,7 @@ function atualizarTotal(){
 }
 function resetConfirmar(){
   confirmando = false; clearTimeout(confirmT);
-  const b = $('vFinalizar'); b.classList.remove('confirmar'); b.textContent = 'Finalizar venda';
+  const b = $('vFinalizar'); b.classList.remove('confirmar'); b.textContent = pagamento === 'Brinde' ? 'Registrar brinde' : 'Finalizar venda';
 }
 function limparVenda(){ venda = []; vendaCond = null; $('vDesc').value = ''; limparFiadoCaixa(); renderVenda(); }
 
@@ -1527,7 +1540,7 @@ async function finalizar(){
   if (!confirmando){   // 1º toque pede confirmação, 2º toque finaliza
     confirmando = true;
     b.classList.add('confirmar');
-    b.textContent = 'Confirmar ' + fmt(total) + ' · ' + pagamento;
+    b.textContent = pagamento === 'Brinde' ? 'Confirmar brinde · ' + fmt(sub) : 'Confirmar ' + fmt(total) + ' · ' + pagamento;
     confirmT = setTimeout(resetConfirmar, 4000);
     return;
   }
@@ -1544,7 +1557,7 @@ async function finalizar(){
     if (cli){ CLIENTES[cli.nome] = cli.whats || CLIENTES[cli.nome] || ''; store.set('ck_clientes', CLIENTES); renderClientes(); }
     venda.forEach(i => { const p = CAT.get(i.c); if (p) p.s = 'Vendida'; });
     salvarCat();
-    $('sucValor').textContent = fmt(r.total);
+    $('sucValor').textContent = pagamento === 'Brinde' ? 'Brinde' : fmt(r.total);
     $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + pagamento + (fiado ? ' · ' + fiado.cliente : cli ? ' · ' + cli.nome : vendaCond ? ' · ' + vendaCond.cliente : '');
     if (vendaCond) carregarConds();
     $('sucLink').innerHTML = '';
@@ -1556,10 +1569,11 @@ async function finalizar(){
     $('sucesso').classList.add('on');
     if (!r.fiado) setTimeout(() => $('sucesso').classList.remove('on'), 1800);
     limparVenda();
+    if (pagamento === 'Brinde') escolherPagamento('Pix');
   }catch(e){
     bip(true); toast(e.message, true);
   }finally{
-    b.disabled = false; b.textContent = 'Finalizar venda';
+    b.disabled = false; resetConfirmar();
     Cam.retomar();
   }
 }
@@ -2423,6 +2437,7 @@ autoWhats('vfNome', 'vfWhats');
 function mostrarFiadoCaixa(){
   const on = pagamento === 'Fiado';
   $('vFiado').style.display = on ? 'block' : 'none';
+  $('vBrinde').style.display = pagamento === 'Brinde' ? 'block' : 'none';
   if (on && !$('vfVenc').value) $('vfVenc').value = isoHoje(30);
   atualizarCliCaixa();
   atualizarTotal();
@@ -2532,7 +2547,7 @@ function abrirVendaObj(v){
   marcarForma();
   $('svData').textContent = v.data + (v.cliente ? ' · ' + v.cliente : '');
   $('svTotal').textContent = fmt(v.liquido);
-  $('svInfo').textContent = v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '') + (v.por ? ' · por ' + v.por : '');
+  $('svInfo').textContent = v.brinde ? 'Brinde · ' + fmt(v.subtotal) + ' em peças' + (v.estornado > 0 || v.status ? ' · ' + v.status.toLowerCase() : '') + (v.por ? ' · por ' + v.por : '') : v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '') + (v.por ? ' · por ' + v.por : '');
   const restam = v.itens.filter(x => !x.estornada).length;
   const pode = restam > 0 && !ehOperador();      // só o administrador estorna
   $('svEstorno').style.display = pode ? 'block' : 'none';
@@ -2553,8 +2568,9 @@ function renderVendaDet(){
   }).join('');
   const valor = v.itens.filter(x => svSel.has(x.c)).reduce((s, x) => s + x.v, 0);
   $('svSel').textContent = ehOperador() ? v.itens.length + (v.itens.length === 1 ? ' peça' : ' peças') : svSel.size ? svSel.size + (svSel.size === 1 ? ' marcada' : ' marcadas') : 'toque nas que voltaram';
-  $('svFormaWrap').style.display = v.fiado ? 'none' : 'block';
+  $('svFormaWrap').style.display = v.fiado || v.brinde ? 'none' : 'block';
   $('svAviso').textContent = !svSel.size ? ''
+    : v.brinde ? 'O brinde é desfeito e as peças voltam para o estoque.'
     : v.fiado ? `${fmt(valor)} sai da conta de ${v.cliente}. Se ela já tiver pago, a diferença é devolvida em dinheiro.`
     : `Devolver ${fmt(valor)} à cliente. As peças voltam para o estoque.`;
   resetSvConfirmar();
@@ -2778,7 +2794,8 @@ function textoDiario(d){
     + `\n• À vista: ${fmt(r.aVista)}\n• No fiado: ${fmt(r.fiadoVendido)}`
     + `\n\nRecebido de fiado: ${fmt(r.recebidoFiado)}`
     + (r.devolvido ? `\nDevoluções: − ${fmt(r.devolvido)}` : '')
-    + (d.vendas.length ? `\n\n*Vendas*\n` + d.vendas.map(v => `• ${v.data.split(' ')[1] || ''} ${v.cliente ? v.cliente + ' · ' : ''}${v.pagamento}: ${fmt(v.liquido)}${v.status ? ' (' + v.status.toLowerCase() + ')' : ''}`).join('\n') : '');
+    + (r.brindes ? `\nBrindes: ${r.brindes} ${r.brindes === 1 ? 'peça' : 'peças'} (${fmt(r.brindeValor)})` : '')
+    + (d.vendas.length ? `\n\n*Vendas*\n` + d.vendas.map(v => `• ${v.data.split(' ')[1] || ''} ${v.cliente ? v.cliente + ' · ' : ''}${v.pagamento}: ${v.brinde ? fmt(v.subtotal) + ' em peças' : fmt(v.liquido)}${v.status ? ' (' + v.status.toLowerCase() + ')' : ''}`).join('\n') : '');
 }
 function renderDiario(){
   const d = diario, r = d.resumo;
@@ -2792,6 +2809,7 @@ function renderDiario(){
         <div class="formas">${formas.map(f => `<div><span>${f}</span><b>${fmt(r.porForma[f])}</b></div>`).join('')}</div></div>
       <div class="kpi"><div class="eyebrow">Vendido</div><div class="v">${fmt(r.vendido)}</div><div class="d">${pl(r.vendas, 'venda', 'vendas')} · ${pl(r.pecas, 'peça', 'peças')}</div></div>
       <div class="kpi"><div class="eyebrow">No fiado</div><div class="v">${fmt(r.fiadoVendido)}</div><div class="d">ficou na conta</div></div>
+      ${r.brindes ? `<div class="kpi largo"><div class="eyebrow">Brindes</div><div class="v">${pl(r.brindes, 'peça', 'peças')}</div><div class="d">${fmt(r.brindeValor)} em preço de venda · não entra no caixa</div></div>` : ''}
     </div>
     ${vazio ? '<div class="vazio" style="padding-top:26px">Nenhum movimento neste dia</div>' : ''}
     ${d.vendas.length ? `<div class="painel"><div class="painel-titulo"><span class="eyebrow">Vendas do dia</span><span class="eyebrow">${d.vendas.length}</span></div>
@@ -2819,7 +2837,7 @@ function linhaVenda(v, acao, mostrarData){
     <div class="tag${v.fiado ? ' esc' : ''}"><svg><use href="${v.fiado ? '#i-pessoa' : '#i-sacola'}"/></svg></div>
     <div class="info"><div class="nm">${esc(titulo)}${est ? ' <span class="mini-selo">Estornada</span>' : parc ? ' <span class="mini-selo">Estorno parcial</span>' : ''}</div>
       <div class="cod">${esc(quando)}${!mostrarData && v.cliente ? ' · ' + esc(v.pagamento) : ''} · ${esc(nomes)}</div></div>
-    <div class="pr">${fmt(v.liquido)}</div></button>`;
+    <div class="pr">${v.brinde ? 'Brinde' : fmt(v.liquido)}</div></button>`;
 }
 // depois de um estorno, atualiza a tela de onde ele foi feito
 function aposEstorno(v){
@@ -3055,6 +3073,7 @@ function ehOperador(){ return !!(CFG && CFG.v6 && CFG.token && CFG.perfil && CFG
 function aplicarPerfil(){
   const op = ehOperador();
   document.body.classList.toggle('operador', op);
+  if (op && pagamento === 'Brinde') escolherPagamento('Pix');
   if (op && TELAS_ADM.includes(telaAtual)) irPara('vender');
 }
 async function mudarPerfil(u, perfil){
@@ -3084,7 +3103,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) conf
 
 /* ================= Atualização automática do app ================= */
 // Quando sai uma versão nova no GitHub, o celular recarrega sozinho (sem atrapalhar uma venda em andamento).
-const APP_VERSAO = '2026-12-02.2';
+const APP_VERSAO = '2026-12-02.3';
 let ultimaChecagem = 0, atualizacaoPendente = false;
 function podeRecarregar(){
   return !venda.length && !condItens.length && !sheetCod && !svVenda &&
@@ -3130,6 +3149,7 @@ async function carregarResumo(){
         <button class="btn claro" style="grid-column:1/-1" onclick="abrirDiario('resumo')"><svg><use href="#i-cal"/></svg>Diário de vendas · fechamento do dia</button>
         <div class="kpi largo"><div class="eyebrow">Vendido hoje</div><div class="v">${fmt(h.vendido)}</div>
           <div class="d">${pl(h.vendas, 'venda', 'vendas')} · ${pl(h.pecas, 'peça', 'peças')}${h.fiadoVendido ? ' · ' + fmt(h.fiadoVendido) + ' ficou no fiado' : ''}</div></div>
+        ${m.brindes ? `<div class="kpi largo"><div class="eyebrow">Brindes no mês</div><div class="v">${pl(m.brindes, 'peça', 'peças')}</div><div class="d">${fmt(m.brindeValor)} em preço de venda · não entra no caixa</div></div>` : ''}
         <div class="kpi"><div class="eyebrow">Caixa no mês</div><div class="v">${fmt(m.caixa)}</div><div class="d">Vendido ${fmt(m.vendido)}</div></div>
         <div class="kpi"><div class="eyebrow">Fiado no mês</div><div class="v">${fmt(m.fiadoVendido)}</div><div class="d">${fmt(m.recebidoFiado)} recebido</div></div>
         <button class="kpi largo kpi-link" onclick="verEstoque()"><div class="eyebrow">Em estoque</div><div class="v">${pl(r.estoqueQtd, 'peça', 'peças')}</div><div class="d">${fmt(r.estoqueValor)} em preço de venda</div></button>
