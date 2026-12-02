@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1032,6 +1033,7 @@ window.addEventListener('offline', atualizarSync);
 
 async function api(acao, ...args){
   let r, j;
+  if (acao !== 'login' && CFG && CFG.v6 && CFG.token && CFG.dia !== hojeChave()){ conferirDia(); throw new Error(''); }
   pendentes++; atualizarSync();
   try{
     r = await fetch(CFG.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({pin:CFG.pin, token:CFG.token, acao, args})});
@@ -1051,7 +1053,14 @@ async function api(acao, ...args){
       }
       throw new Error('');
     }
-    if (j.auth === false){ abrirConfig(); }
+    if (j.auth === false){
+      if (CFG && CFG.v6){
+        mostrarLogin('A planilha respondeu como se ainda estivesse na versão antiga. Confira se o Code.gs novo foi implantado (Gerenciar implantações → Editar → Nova versão).');
+        $('lgPin').style.display = 'block';
+        throw new Error('');
+      }
+      abrirConfig();
+    }
     throw new Error(j.erro || 'Erro na planilha.');
   }
   return j.dados;
@@ -3049,6 +3058,37 @@ function conferirDia(){
 }
 setInterval(conferirDia, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirDia(); });
+
+/* ================= Atualização automática do app ================= */
+// Quando sai uma versão nova no GitHub, o celular recarrega sozinho (sem atrapalhar uma venda em andamento).
+const APP_VERSAO = '2026-12-02.1';
+let ultimaChecagem = 0, atualizacaoPendente = false;
+function podeRecarregar(){
+  return !venda.length && !condItens.length && !sheetCod && !svVenda &&
+    !$('sheet').classList.contains('on') && !$('sheetV').classList.contains('on');
+}
+async function checarAtualizacao(forcar){
+  if (!forcar && Date.now() - ultimaChecagem < 5 * 60 * 1000) return;
+  ultimaChecagem = Date.now();
+  try{
+    const r = await fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return;
+    const m = (await r.text()).match(new RegExp("const APP_" + "VERSAO = '([^']+)'"));
+    if (!m || m[1] === APP_VERSAO) return;
+    let tent = {};
+    try{ tent = JSON.parse(sessionStorage.getItem('ck_upd') || '{}'); }catch(e){}
+    if ((tent[m[1]] || 0) >= 2) return;                 // evita ficar recarregando sem parar
+    if (!podeRecarregar()){ atualizacaoPendente = true; return; }
+    tent[m[1]] = (tent[m[1]] || 0) + 1;
+    try{ sessionStorage.setItem('ck_upd', JSON.stringify(tent)); }catch(e){}
+    toast('Atualizando o app…');
+    setTimeout(() => location.reload(), 600);
+  }catch(e){}
+}
+setTimeout(() => checarAtualizacao(true), 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checarAtualizacao(atualizacaoPendente); });
+window.addEventListener('pageshow', e => { if (e.persisted) checarAtualizacao(true); });
+setInterval(() => { if (atualizacaoPendente && podeRecarregar()) checarAtualizacao(true); }, 30000);
 
 /* ================= Resumo ================= */
 async function carregarResumo(){
