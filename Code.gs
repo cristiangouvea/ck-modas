@@ -5,7 +5,7 @@
  * A tela do app (index.html) fica hospedada fora do Google (GitHub Pages)
  * para a câmera funcionar ao vivo, e conversa com este script pela internet.
  *
- * Abas criadas automaticamente: Peças, Vendas, Estornos, Condicionais, Fiado, Clientes, Usuários, Config.
+ * Abas criadas automaticamente: Peças, Vendas, Estornos, Condicionais, Fiado, Clientes, Usuários, Promoções, Config.
  *
  * Acesso por usuário e senha. Na primeira vez existe só o usuário "adm" com a senha 12345,
  * e o app obriga a trocar a senha no primeiro login. O login vale até o fim do dia.
@@ -18,20 +18,24 @@ const ABA_COND = 'Condicionais';
 const ABA_FIADO = 'Fiado';
 const ABA_ESTORNOS = 'Estornos';
 const ABA_CLIENTES = 'Clientes';
-const VERSAO = 8;                  // o app avisa quando este arquivo está desatualizado
+const VERSAO = 9;                  // o app avisa quando este arquivo está desatualizado
 const ABA_USUARIOS = 'Usuários';
 const PREFIXO = 'CK';
 const DIGITOS = 5;                 // CK00001 ... CK99999
 const RE_CODIGO = /^CK\d{5}$/;
 
 const CAB_PECAS = ['Código', 'Nome', 'Preço', 'Status', 'Cadastrada em', 'Atualizada em', 'Vendida em', 'ID Venda', 'Valor vendido', 'Custo', 'Condicional'];
-const CAB_VENDAS = ['ID Venda', 'Data', 'Peças (códigos)', 'Qtd', 'Subtotal', 'Desconto', 'Total', 'Pagamento', 'Cliente', 'Status', 'Peças estornadas', 'Valor estornado', 'Vendido por'];
+const CAB_VENDAS = ['ID Venda', 'Data', 'Peças (códigos)', 'Qtd', 'Subtotal', 'Desconto', 'Total', 'Pagamento', 'Cliente', 'Status', 'Peças estornadas', 'Valor estornado', 'Vendido por', 'Promoção'];
+const ABA_PROMO = 'Promoções';
+const CAB_PROMO = ['Nome', 'Desconto (%)', 'Início', 'Fim', 'Criada em', 'Criada por'];
+const ANIV_PCT = 10;               // desconto de aniversário: vale 1 vez no mês do aniversário (não vale no fiado)
+const PROMO_ANIV = 'Aniversário';
 const CAB_USUARIOS = ['Usuário', 'Nome', 'Perfil', 'Ativo', 'Trocar senha', 'Senha (embaralhada)', 'Sal', 'Criado em', 'Último acesso'];
 const SENHA_INICIAL = '12345';
 const PERFIL_ADM = 'Administrador', PERFIL_OP = 'Operador';
 // O operador só vende, faz condicional, fiado e cadastro de clientes. Estas ações são só do administrador:
 const SO_ADM = ['getResumo', 'diarioVendas', 'listarVendas', 'estornarVenda', 'salvarPeca', 'salvarMultiplicador',
-  'reservarCodigos', 'codigosFaixa', 'listarUsuarios', 'salvarUsuario', 'resetarSenha'];
+  'reservarCodigos', 'codigosFaixa', 'listarUsuarios', 'salvarUsuario', 'resetarSenha', 'listarPromocoes', 'salvarPromocao', 'excluirPromocao'];
 const MAX_TENTATIVAS = 5, BLOQUEIO_MIN = 15;
 const CAB_CLIENTES = ['Nome', 'WhatsApp', 'Aniversário', 'Cadastrada em', 'Atualizada em'];
 const CAB_ESTORNOS = ['ID', 'Data', 'ID Venda', 'Peças', 'Valor', 'Abatido do fiado', 'Devolvido à cliente', 'Forma da devolução', 'Cliente', 'Motivo', 'Feito por'];
@@ -109,7 +113,10 @@ function doPost(e) {
       historicoCliente: historicoCliente,
       listarUsuarios: listarUsuarios,
       salvarUsuario: salvarUsuario,
-      resetarSenha: resetarSenha
+      resetarSenha: resetarSenha,
+      listarPromocoes: listarPromocoes,
+      salvarPromocao: salvarPromocao,
+      excluirPromocao: excluirPromocao
     };
     const fn = acoes[req.acao];
     if (!fn) return json_({ ok: false, erro: 'Ação desconhecida: ' + req.acao });
@@ -201,6 +208,14 @@ function garantirEstrutura_() {
   const v = ss.getSheetByName(ABA_VENDAS);
   if (v.getRange(1, 9).getValue() !== CAB_VENDAS[8]) v.getRange(1, 9).setValue(CAB_VENDAS[8]).setFontWeight('bold');
   if (v.getRange(1, 13).getValue() !== CAB_VENDAS[12]) v.getRange(1, 13).setValue(CAB_VENDAS[12]).setFontWeight('bold');
+  if (v.getRange(1, 14).getValue() !== CAB_VENDAS[13]) v.getRange(1, 14).setValue(CAB_VENDAS[13]).setFontWeight('bold');
+  if (!ss.getSheetByName(ABA_PROMO)) {
+    const pr = ss.insertSheet(ABA_PROMO);
+    pr.getRange(1, 1, 1, CAB_PROMO.length).setValues([CAB_PROMO]).setFontWeight('bold');
+    pr.setFrozenRows(1);
+    pr.getRange('C:D').setNumberFormat('dd/MM/yyyy');
+    pr.getRange('E:E').setNumberFormat('dd/MM/yyyy HH:mm');
+  }
   if (v.getRange(1, 10).getValue() !== CAB_VENDAS[9]) {
     v.getRange(1, 10, 1, 3).setValues([CAB_VENDAS.slice(9, 12)]).setFontWeight('bold');
     v.getRange('L:L').setNumberFormat('R$ #,##0.00');
@@ -298,7 +313,8 @@ function catalogo() {
 
 function config() {
   const m = Number(ss_().getSheetByName(ABA_CONFIG).getRange('B2').getValue()) || 2.2;
-  return { multiplicador: m, versao: VERSAO, perfil: SESSAO ? SESSAO.perfil : '', nome: SESSAO ? SESSAO.nome : '' };
+  return { multiplicador: m, versao: VERSAO, perfil: SESSAO ? SESSAO.perfil : '', nome: SESSAO ? SESSAO.nome : '',
+    anivPct: ANIV_PCT, promocoes: promocoesAtivas_() };
 }
 
 function salvarMultiplicador(m) {
@@ -393,7 +409,7 @@ function salvarPeca(codigo, nome, preco, custo) {
 /* Vendas                                                              */
 /* ------------------------------------------------------------------ */
 
-function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli) {
+function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli, promo) {
   if (!Array.isArray(codigos) || !codigos.length) throw new Error('Nenhuma peça na venda.');
   const lista = [...new Set(codigos.map(normalizar_))];
   lista.forEach(validarCodigo_);
@@ -440,6 +456,15 @@ function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli) {
     });
 
     subtotal = round2_(subtotal);
+    // promoção (aniversário ou campanha): o servidor confere e calcula o desconto
+    let promoTxt = '';
+    if (promo && promo.tipo) {
+      if (ehFiado || ehBrinde) throw new Error('Promoções não valem para venda no fiado nem para brinde.');
+      const nomeCli = nomeCliente_((cli && cli.nome) || '');
+      const pr = promocaoValida_(promo, nomeCli);
+      desconto = round2_(subtotal * pr.pct / 100);
+      promoTxt = pr.txt;
+    }
     if (ehBrinde) desconto = subtotal;          // brinde/doação: a peça sai do estoque sem valor
     if (desconto > subtotal) throw new Error('O desconto é maior que o valor da venda.');
     const total = round2_(subtotal - desconto);
@@ -488,10 +513,10 @@ function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli) {
       }
     }
     const shV = ss_().getSheetByName(ABA_VENDAS);
-    shV.appendRow([id, agora, lista.join(', '), lista.length, subtotal, desconto, total, pagtoTxt, cliente, '', '', '', SESSAO ? SESSAO.nome : '']);
+    shV.appendRow([id, agora, lista.join(', '), lista.length, subtotal, desconto, total, pagtoTxt, cliente, '', '', '', SESSAO ? SESSAO.nome : '', promoTxt]);
     shV.getRange(shV.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm').setValue(agora);
 
-    return { id: id, qtd: lista.length, subtotal: subtotal, desconto: desconto, total: total,
+    return { id: id, qtd: lista.length, subtotal: subtotal, desconto: desconto, total: total, promo: promoTxt,
       fiado: ehFiado ? { cliente: fiado.cliente, whats: fiado.whats, saldo: contaFiado_(fiado.cliente).saldo } : null };
   } finally {
     lock.releaseLock();
@@ -648,7 +673,8 @@ function vendaObj_(r, mapa) {
     qtd: Number(r[3]) || 0, subtotal: Number(r[4]) || 0, desconto: Number(r[5]) || 0, total: Number(r[6]) || 0,
     estornado: Number(r[11]) || 0, liquido: round2_((Number(r[6]) || 0) - (Number(r[11]) || 0)),
     pagamento: String(r[7] || ''), cliente: String(r[8] || ''), status: String(r[9] || ''),
-    fiado: String(r[7] || '').indexOf('Fiado') === 0, brinde: String(r[7] || '') === 'Brinde', itens: itens, por: String(r[12] || '')
+    fiado: String(r[7] || '').indexOf('Fiado') === 0, brinde: String(r[7] || '') === 'Brinde', itens: itens, por: String(r[12] || ''),
+    promo: String(r[13] || '')
   };
 }
 
@@ -1193,6 +1219,7 @@ function listarClientes() {
   });
   const saldos = {};
   contasFiado_().forEach(function (c) { saldos[chaveCliente_(c.cliente)] = c.saldo; });
+  const anivUsos = usosAniversario_();
 
   return lerClientes_().map(function (c) {
     const s = stats[c.chave] || { total: 0, compras: 0, ultima: null };
@@ -1200,7 +1227,8 @@ function listarClientes() {
       nome: c.nome, whats: c.whats, aniversario: c.aniversario,
       total: round2_(s.total), compras: s.compras,
       ultima: s.ultima ? Utilities.formatDate(s.ultima, FUSO, 'dd/MM/yyyy') : '',
-      fiado: round2_(Math.max(0, saldos[c.chave] || 0))
+      fiado: round2_(Math.max(0, saldos[c.chave] || 0)),
+      anivUsado: anivUsos[c.chave] || ''
     };
   }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
 }
@@ -1443,4 +1471,96 @@ function resetarSenha(usuario) {
   ss_().getSheetByName(ABA_USUARIOS).getRange(u.linha, 5, 1, 3).setValues([[true, hashSenha_(SENHA_INICIAL, sal), sal]]);
   limparSessoes_(function (s) { return chaveUsuario_(s.u) === u.chave; });
   return { usuario: u.usuario, senha: SENHA_INICIAL };
+}
+
+/* ------------------------------------------------------------------ */
+/* Promoções: aniversário (1 vez no mês) e campanhas (Black Friday...) */
+/* ------------------------------------------------------------------ */
+
+function mesAtual_() { return Utilities.formatDate(new Date(), FUSO, 'yyyyMM'); }
+
+/** Quem já usou o desconto de aniversário neste mês: { chave da cliente: 'dd/MM' } (venda estornada inteira não conta). */
+function usosAniversario_() {
+  const mes = mesAtual_(), usos = {};
+  linhasVendas_().forEach(function (r) {
+    if (String(r[13] || '').indexOf(PROMO_ANIV) !== 0) return;
+    if (String(r[9] || '') === V_ESTORNADA) return;
+    const d = paraData_(r[1]);
+    if (!d || Utilities.formatDate(d, FUSO, 'yyyyMM') !== mes) return;
+    usos[chaveCliente_(r[8])] = Utilities.formatDate(d, FUSO, 'dd/MM');
+  });
+  return usos;
+}
+
+function lerPromocoes_() {
+  const sh = ss_().getSheetByName(ABA_PROMO);
+  const ultima = sh.getLastRow();
+  if (ultima < 2) return [];
+  return sh.getRange(2, 1, ultima - 1, CAB_PROMO.length).getValues().map(function (r, i) {
+    const ini = paraData_(r[2]), fim = paraData_(r[3]);
+    return {
+      linha: i + 2, nome: String(r[0] || '').trim(), pct: Number(r[1]) || 0,
+      ini: ini ? Utilities.formatDate(ini, FUSO, 'yyyyMMdd') : '', fim: fim ? Utilities.formatDate(fim, FUSO, 'yyyyMMdd') : ''
+    };
+  }).filter(function (p) { return p.nome && p.pct > 0 && p.ini && p.fim; });
+}
+function promoObj_(p) {
+  const br = function (k) { return k.substring(6, 8) + '/' + k.substring(4, 6) + '/' + k.substring(0, 4); };
+  const hoje = Utilities.formatDate(new Date(), FUSO, 'yyyyMMdd');
+  return { nome: p.nome, pct: p.pct, inicio: br(p.ini), fim: br(p.fim < p.ini ? p.ini : p.fim),
+    situacao: hoje < p.ini ? 'agendada' : hoje > p.fim ? 'encerrada' : 'ativa' };
+}
+function promocoesAtivas_() {
+  return lerPromocoes_().map(promoObj_).filter(function (p) { return p.situacao === 'ativa'; });
+}
+function listarPromocoes() {
+  return lerPromocoes_().map(promoObj_).sort(function (a, b) {
+    const ordem = { ativa: 0, agendada: 1, encerrada: 2 };
+    return ordem[a.situacao] - ordem[b.situacao];
+  });
+}
+function salvarPromocao(nome, pct, inicio, fim) {
+  nome = String(nome || '').trim().replace(/\s+/g, ' ');
+  pct = round2_(Number(String(pct).replace(',', '.')));
+  const ini = paraData_(String(inicio || '') + 'T12:00:00-03:00'), f = paraData_(String(fim || '') + 'T12:00:00-03:00');
+  if (!nome) throw new Error('Dê um nome para a promoção.');
+  if (nome.toLowerCase().indexOf(PROMO_ANIV.toLowerCase()) === 0) throw new Error('Escolha outro nome: "Aniversário" já é o desconto das aniversariantes.');
+  if (!(pct > 0 && pct <= 90)) throw new Error('O desconto deve ficar entre 1% e 90%.');
+  if (!ini || !f) throw new Error('Escolha as datas de início e fim.');
+  if (f.getTime() < ini.getTime()) throw new Error('A data de fim é antes do início.');
+  if (lerPromocoes_().some(function (p) { return p.nome.toLowerCase() === nome.toLowerCase(); }))
+    throw new Error('Já existe uma promoção com esse nome.');
+  const sh = ss_().getSheetByName(ABA_PROMO);
+  sh.appendRow([nome, pct, ini, f, new Date(), SESSAO ? SESSAO.nome : '']);
+  return listarPromocoes();
+}
+function excluirPromocao(nome) {
+  const p = lerPromocoes_().filter(function (x) { return x.nome === String(nome || ''); })[0];
+  if (!p) throw new Error('Promoção não encontrada.');
+  // não apaga a linha: só encerra ontem, para o histórico das vendas continuar fazendo sentido
+  const ontem = new Date(Date.now() - 86400000);
+  const sh = ss_().getSheetByName(ABA_PROMO);
+  if (p.ini > Utilities.formatDate(new Date(), FUSO, 'yyyyMMdd')) sh.getRange(p.linha, 1, 1, CAB_PROMO.length).setValues([['', '', '', '', '', '']]);
+  else sh.getRange(p.linha, 4).setValue(ontem);
+  return listarPromocoes();
+}
+
+/** Confere se a promoção pedida vale agora para esta cliente. Devolve { pct, txt }. */
+function promocaoValida_(promo, nomeCli) {
+  if (promo.tipo === 'aniv') {
+    if (!nomeCli) throw new Error('Informe a cliente para o desconto de aniversário.');
+    const k = chaveCliente_(nomeCli);
+    const c = lerClientes_().filter(function (x) { return x.chave === k; })[0];
+    if (!c || !c.aniversario) throw new Error('A cliente não tem aniversário cadastrado.');
+    if (c.aniversario.substring(3, 5) !== mesAtual_().substring(4, 6)) throw new Error('O desconto de aniversário vale só no mês do aniversário (' + c.aniversario + ').');
+    const usou = usosAniversario_()[k];
+    if (usou) throw new Error(c.nome + ' já usou o desconto de aniversário em ' + usou + '.');
+    return { pct: ANIV_PCT, txt: PROMO_ANIV + ' ' + ANIV_PCT + '%' };
+  }
+  if (promo.tipo === 'camp') {
+    const p = promocoesAtivas_().filter(function (x) { return x.nome === String(promo.nome || ''); })[0];
+    if (!p) throw new Error('A promoção "' + (promo.nome || '') + '" não está valendo hoje.');
+    return { pct: p.pct, txt: p.nome + ' ' + String(p.pct).replace('.', ',') + '%' };
+  }
+  throw new Error('Promoção inválida.');
 }

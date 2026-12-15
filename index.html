@@ -128,6 +128,13 @@
   #vPags .pag{grid-column:span 2;width:100%;padding:0 4px}
   body.operador #vPags .pag:nth-child(4){grid-column:2 / span 2}
   body.operador #vPags .pag:nth-child(5){grid-column:4 / span 2}
+  .promo-box{margin-top:12px}
+  .promo{display:flex;align-items:center;gap:12px;width:100%;border:1px dashed #4a4a4a;border-radius:14px;padding:12px 14px;background:transparent;color:#e6e6e6;text-align:left;margin-top:8px;font:inherit;font-size:14px}
+  .promo.on{border:1px solid #fff;background:#fff;color:#000}
+  .promo small{display:block;color:#8d8d8d;font-size:12px;margin-top:2px}
+  .promo.on small{color:#555}
+  .promo .pct{margin-left:auto;font-size:16px;font-weight:600;white-space:nowrap}
+  .promo-nota{font-size:12px;color:#8d8d8d;margin-top:8px;line-height:1.5}
   .brinde-box{border:1px dashed #444;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#bdbdbd;font-size:13px;line-height:1.5}
   .brinde-box b{color:#fff;font-weight:500}
   .caixa .btn{margin-top:6px}
@@ -478,6 +485,21 @@
       <p class="aviso-seg">Todo usuário novo começa com a senha <b>12345</b> e troca no primeiro login.</p>
     </div>
 
+    <div class="compartilhar" id="ctPromos" style="display:none;text-align:left">
+      <div class="eyebrow" style="color:#9d9d9d;text-align:center">Promoções</div>
+      <p class="aviso-seg">Aniversário: <b id="cpAnivPct">10%</b> de desconto uma vez, no mês do aniversário da cliente (não vale no fiado). As promoções abaixo valem para todas as clientes, em qualquer compra, entre as datas escolhidas. Numa mesma compra os descontos não se somam.</p>
+      <div id="cpLista"></div>
+      <label class="rotulo" for="cpNome">Nova promoção · nome</label>
+      <input class="input" id="cpNome" placeholder="Ex.: Black Friday" autocomplete="off" autocapitalize="words">
+      <label class="rotulo" for="cpPct">Desconto (%)</label>
+      <input class="input" id="cpPct" inputmode="decimal" placeholder="Ex.: 30" autocomplete="off">
+      <div class="grade2">
+        <div><label class="rotulo" for="cpIni">Começa em</label><input class="input" id="cpIni" type="date"></div>
+        <div><label class="rotulo" for="cpFim">Termina em</label><input class="input" id="cpFim" type="date"></div>
+      </div>
+      <button class="btn esc" style="margin-top:12px" id="cpCriar" onclick="criarPromocao()">Criar promoção</button>
+    </div>
+
     <div class="compartilhar">
       <div class="eyebrow" style="color:#9d9d9d">Conectar outro aparelho</div>
       <p class="aviso-seg" style="margin-top:8px">No celular novo, aponte a câmera para o código (ou envie o link no WhatsApp). Ele abre o app já apontando para a sua planilha; aí é só fazer o login.</p>
@@ -558,6 +580,7 @@
             </div>
           </div>
         </div>
+        <div class="promo-box" id="vPromo" style="display:none"></div>
         <div class="pags" id="vPags"></div>
         <div id="vBrinde" class="brinde-box" style="display:none"><b>Brinde / doação.</b> A peça sai do estoque sem entrar no caixa. No campo Cliente, escreva para quem foi (ex.: Professora Ana).</div>
         <div id="vFiado" class="fiado-box" style="display:none">
@@ -1420,6 +1443,61 @@ $('vPags').onclick = e => {
   mostrarFiadoCaixa();
 };
 $('vCodigo').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); adicionarDigitado(); } });
+/* ================= Promoções: aniversário (1 vez no mês) e campanhas ================= */
+let PROMOS = {aniv: 10, camps: []}, promoSel = null, promoOpcoes = [];
+const mesAtualTxt = () => String(new Date().getMonth() + 1).padStart(2, '0');
+function listaClientes(){ try{ return clientes; }catch(e){ return []; } }
+function anivNoCaixa(nome){
+  const existe = clienteExistente(nome);
+  let aniv = '', usado = '';
+  if (existe){ const c = listaClientes().find(x => x.nome === existe); if (c){ aniv = c.aniversario || ''; usado = c.anivUsado || ''; } }
+  else if ($('vfDia').value && $('vfMes').value) aniv = String($('vfDia').value).padStart(2, '0') + '/' + String($('vfMes').value).padStart(2, '0');
+  return {aniv, doMes: !!aniv && aniv.slice(3, 5) === mesAtualTxt(), usado};
+}
+function renderPromo(){
+  const box = $('vPromo');
+  if (BACKEND_V < 9){ box.style.display = 'none'; promoSel = null; return; }
+  const nome = $('vfNome').value.trim(), a = nome ? anivNoCaixa(nome) : {doMes: false};
+  const ops = [];
+  let nota = '';
+  if (a.doMes && a.usado) nota = '🎂 Aniversariante do mês · já usou o desconto de aniversário em ' + a.usado + '.';
+  else if (a.doMes) ops.push({tipo: 'aniv', nome: 'Aniversário', pct: PROMOS.aniv, sub: '🎂 Aniversariante do mês (' + a.aniv + ') · vale 1 vez'});
+  PROMOS.camps.forEach(c => ops.push({tipo: 'camp', nome: c.nome, pct: c.pct, sub: 'Promoção · até ' + c.fim}));
+  const semPromo = pagamento === 'Fiado' || pagamento === 'Brinde';
+  if (semPromo){
+    promoSel = null; promoOpcoes = [];
+    box.style.display = ops.length && pagamento === 'Fiado' ? 'block' : 'none';
+    box.innerHTML = '<div class="promo-nota">Descontos de aniversário e promoções não valem no fiado.</div>';
+    return;
+  }
+  if (promoSel && !ops.some(o => o.tipo === promoSel.tipo && o.nome === promoSel.nome)) promoSel = null;
+  promoOpcoes = ops;
+  box.style.display = ops.length || nota ? 'block' : 'none';
+  box.innerHTML = ops.map((o, i) => {
+    const on = promoSel && promoSel.tipo === o.tipo && promoSel.nome === o.nome;
+    return `<button type="button" class="promo${on ? ' on' : ''}" onclick="escolherPromo(${i})">
+      <div><b>${on ? '✓ ' : ''}${esc(o.nome)}</b><small>${esc(o.sub)}</small></div><span class="pct">${String(o.pct).replace('.', ',')}%</span></button>`;
+  }).join('')
+    + (ops.length > 1 ? '<div class="promo-nota">Os descontos não se somam: escolha um. O outro ela pode usar em outra compra.</div>' : '')
+    + (nota ? '<div class="promo-nota">' + esc(nota) + '</div>' : '')
+    + (ops.length && !promoSel ? '<div class="promo-nota">Toque para aplicar o desconto.</div>' : '');
+}
+function escolherPromo(i){
+  const o = promoOpcoes[i]; if (!o) return;
+  promoSel = promoSel && promoSel.tipo === o.tipo && promoSel.nome === o.nome ? null : {tipo: o.tipo, nome: o.nome, pct: o.pct};
+  if (promoSel) $('vDesc').value = '';
+  renderPromo(); atualizarTotal();
+}
+function msgAnivDesconto(nome){
+  const h = new Date(), fim = new Date(h.getFullYear(), h.getMonth() + 1, 0);
+  return `Oi, ${primeiroNome(nome)}! 🎉\n\nEste mês é o seu aniversário e a C&K Modas preparou um presente para você: *${String(PROMOS.aniv).replace('.', ',')}% de desconto* em uma compra, válido até ${String(fim.getDate()).padStart(2, '0')}/${String(fim.getMonth() + 1).padStart(2, '0')}.\n\nVenha escolher seu look! 🖤`;
+}
+function aniversariantesDoMes(){
+  const m = mesAtualTxt();
+  return listaClientes().filter(c => c.aniversario && c.aniversario.slice(3, 5) === m).sort((a, b) => a.aniversario.localeCompare(b.aniversario));
+}
+function abrirAniversariantes(){ irPara('condicional'); cModo('cad'); }
+
 function escolherPagamento(p){
   pagamento = p;
   $('vPags').querySelectorAll('.pag').forEach(x => x.classList.toggle('on', x.dataset.p === p));
@@ -1485,10 +1563,12 @@ function lerDesc(id, base){
 }
 const fmtPct = p => (Math.round(p * 10) / 10).toLocaleString('pt-BR') + '%';
 ['vDesc', 'fcDesc'].forEach(marcarModoDesc);
+['vfDia', 'vfMes'].forEach(id => $(id).addEventListener('change', () => { renderPromo(); atualizarTotal(); }));
 
 function calcular(){
   const sub = venda.reduce((s, i) => s + i.p, 0);
   if (pagamento === 'Brinde') return {sub, pct: sub > 0 ? 100 : 0, desc: sub, total: 0};
+  if (promoSel){ const desc = Math.round(sub * promoSel.pct) / 100; return {sub, pct: sub > 0 ? promoSel.pct : 0, desc, total: Math.max(0, sub - desc)}; }
   const d = lerDesc('vDesc', sub);
   return {sub, pct: d.pct, desc: d.valor, total: Math.max(0, sub - d.valor)};
 }
@@ -1496,9 +1576,9 @@ function atualizarTotal(){
   const {sub, pct, desc, total} = calcular();
   $('vSub').textContent = fmt(sub);
   const brinde = pagamento === 'Brinde';
-  $('vDescRow').style.display = brinde ? 'none' : 'flex';
+  $('vDescRow').style.display = brinde || promoSel ? 'none' : 'flex';
   $('vDescLin').style.display = pct > 0 ? 'flex' : 'none';
-  $('vDescLin').querySelector('span').textContent = brinde ? 'Brinde' : 'Valor do desconto';
+  $('vDescLin').querySelector('span').textContent = brinde ? 'Brinde' : promoSel ? 'Desconto ' + promoSel.nome : 'Valor do desconto';
   $('vDescVal').textContent = '− ' + fmt(desc) + (brinde ? '' : ' (' + fmtPct(pct) + ')');
   $('vTotal').textContent = fmt(total);
   if (pagamento === 'Fiado'){
@@ -1511,7 +1591,7 @@ function resetConfirmar(){
   confirmando = false; clearTimeout(confirmT);
   const b = $('vFinalizar'); b.classList.remove('confirmar'); b.textContent = pagamento === 'Brinde' ? 'Registrar brinde' : 'Finalizar venda';
 }
-function limparVenda(){ venda = []; vendaCond = null; $('vDesc').value = ''; limparFiadoCaixa(); renderVenda(); }
+function limparVenda(){ venda = []; vendaCond = null; promoSel = null; $('vDesc').value = ''; limparFiadoCaixa(); renderVenda(); }
 
 async function finalizar(){
   if (!venda.length){ toast('A sacola está vazia', true); return; }
@@ -1553,12 +1633,17 @@ async function finalizar(){
       try{ await api('salvarCliente', '', cli.nome, cli.whats, cli.aniv); }
       catch(e){ if (!/já existe/i.test(e.message)) throw e; }
     }
-    const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado, {nome: cli.nome, whats: cli.whats});
+    const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado, {nome: cli.nome, whats: cli.whats},
+      promoSel ? {tipo: promoSel.tipo, nome: promoSel.nome} : null);
+    if (promoSel && promoSel.tipo === 'aniv'){
+      const c = listaClientes().find(x => chaveNome(x.nome) === chaveNome(cli.nome));
+      if (c) c.anivUsado = new Date().toLocaleDateString('pt-BR').slice(0, 5);
+    }
     if (cli){ CLIENTES[cli.nome] = cli.whats || CLIENTES[cli.nome] || ''; store.set('ck_clientes', CLIENTES); renderClientes(); }
     venda.forEach(i => { const p = CAT.get(i.c); if (p) p.s = 'Vendida'; });
     salvarCat();
     $('sucValor').textContent = pagamento === 'Brinde' ? 'Brinde' : fmt(r.total);
-    $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + pagamento + (fiado ? ' · ' + fiado.cliente : cli ? ' · ' + cli.nome : vendaCond ? ' · ' + vendaCond.cliente : '');
+    $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + pagamento + (r.promo ? ' · ' + r.promo : '') + (fiado ? ' · ' + fiado.cliente : cli ? ' · ' + cli.nome : vendaCond ? ' · ' + vendaCond.cliente : '');
     if (vendaCond) carregarConds();
     $('sucLink').innerHTML = '';
     if (r.fiado){
@@ -1570,6 +1655,7 @@ async function finalizar(){
     if (!r.fiado) setTimeout(() => $('sucesso').classList.remove('on'), 1800);
     limparVenda();
     if (pagamento === 'Brinde') escolherPagamento('Pix');
+    if (r.promo) carregarClientes(true);
   }catch(e){
     bip(true); toast(e.message, true);
   }finally{
@@ -1642,6 +1728,9 @@ async function carregarMult(){
     const c = await api('config');
     if (c && c.multiplicador){ MULT = c.multiplicador; store.set('ck_mult', MULT); renderMults(); }
     BACKEND_V = (c && c.versao) || 0;
+    if (c && c.anivPct) PROMOS.aniv = c.anivPct;
+    if (c && c.promocoes) PROMOS.camps = c.promocoes;
+    renderPromo();
     if (c && c.perfil && CFG && CFG.v6 && (CFG.perfil !== c.perfil || CFG.nome !== c.nome)){
       CFG.perfil = c.perfil; CFG.nome = c.nome || CFG.nome; store.set('ck_cfg', CFG);
     }
@@ -2461,6 +2550,7 @@ function atualizarCliCaixa(){
   $('vfWhatsLbl').textContent = fiado ? 'WhatsApp' : 'WhatsApp (opcional)';
   $('vfAnivWrap').style.display = nome && !existe ? 'block' : 'none';
   if (existe && CLIENTES[existe]) $('vfWhats').value = fmtWhats(CLIENTES[existe]);
+  renderPromo();
 }
 function clienteNoCaixa(nome, whats){
   $('vfNome').value = nome || ''; $('vfWhats').value = fmtWhats(whats || CLIENTES[nome] || '');
@@ -2506,7 +2596,7 @@ function rotuloDia(chave){
 }
 function renderHistorico(){
   const q = norm($('hBusca').value);
-  const lista = q ? hist.filter(v => norm(v.cliente + ' ' + v.pagamento + ' ' + v.itens.map(i => i.c + ' ' + i.n).join(' ')).includes(q)) : hist;
+  const lista = q ? hist.filter(v => norm(v.cliente + ' ' + v.pagamento + ' ' + (v.promo || '') + ' ' + v.itens.map(i => i.c + ' ' + i.n).join(' ')).includes(q)) : hist;
   $('hMais').style.display = !q && hist.length < histTotal ? 'flex' : 'none';
   if (!lista.length){ $('hLista').innerHTML = '<div class="vazio" style="padding-top:30px">' + (q ? 'Nada encontrado' : 'Nenhuma venda ainda') + '</div>'; return; }
   const grupos = [];
@@ -2525,7 +2615,7 @@ function renderHistorico(){
         return `<button class="it venda${est ? ' estornada' : ''}" onclick="abrirVenda(${i})">
           <div class="tag${v.fiado ? ' esc' : ''}"><svg><use href="${v.fiado ? '#i-pessoa' : '#i-sacola'}"/></svg></div>
           <div class="info"><div class="nm">${esc(v.cliente || v.pagamento)}${est ? ' <span class="mini-selo">Estornada</span>' : parc ? ' <span class="mini-selo">Estorno parcial</span>' : ''}</div>
-            <div class="cod">${esc(v.data.split(' ')[1] || '')} · ${esc(v.cliente ? v.pagamento : '')}${v.cliente ? ' · ' : ''}${esc(nomes)}</div></div>
+            <div class="cod">${esc(v.data.split(' ')[1] || '')} · ${esc(v.cliente ? v.pagamento : '')}${v.promo ? ' · ' + esc(v.promo) : ''}${v.cliente ? ' · ' : ''}${esc(nomes)}</div></div>
           <div class="pr">${fmt(v.liquido)}</div></button>`;
       }).join('')}
     </div>`).join('');
@@ -2547,7 +2637,7 @@ function abrirVendaObj(v){
   marcarForma();
   $('svData').textContent = v.data + (v.cliente ? ' · ' + v.cliente : '');
   $('svTotal').textContent = fmt(v.liquido);
-  $('svInfo').textContent = v.brinde ? 'Brinde · ' + fmt(v.subtotal) + ' em peças' + (v.estornado > 0 || v.status ? ' · ' + v.status.toLowerCase() : '') + (v.por ? ' · por ' + v.por : '') : v.pagamento + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '') + (v.por ? ' · por ' + v.por : '');
+  $('svInfo').textContent = v.brinde ? 'Brinde · ' + fmt(v.subtotal) + ' em peças' + (v.estornado > 0 || v.status ? ' · ' + v.status.toLowerCase() : '') + (v.por ? ' · por ' + v.por : '') : v.pagamento + (v.promo ? ' · ' + v.promo : '') + (v.desconto > 0 ? ' · desconto ' + fmt(v.desconto) : '') + (v.estornado > 0 ? ' · estornado ' + fmt(v.estornado) : '') + (v.por ? ' · por ' + v.por : '');
   const restam = v.itens.filter(x => !x.estornada).length;
   const pode = restam > 0 && !ehOperador();      // só o administrador estorna
   $('svEstorno').style.display = pode ? 'block' : 'none';
@@ -2647,6 +2737,7 @@ async function carregarClientes(silencioso){
     clientes.forEach(c => { CLIENTES[c.nome] = c.whats || ''; });
     store.set('ck_clientes', CLIENTES); renderClientes();
     renderClientesLista();
+    renderPromo();
     return true;
   }catch(e){
     if (!silencioso) $('kLista').innerHTML = '<div class="vazio">' + esc(BACKEND_V < 5 ? 'Atualize o Code.gs no Apps Script para usar o cadastro de clientes.' : e.message) + '</div>';
@@ -2654,15 +2745,21 @@ async function carregarClientes(silencioso){
   }
 }
 function renderClientesLista(){
-  // aniversariantes dos próximos 30 dias
-  const aniv = clientes.map(c => ({c, n: diasAteAniv(c.aniversario)})).filter(x => x.n !== null && x.n <= 30).sort((a, b) => a.n - b.n);
+  // aniversariantes do mês: desconto de aniversário vale 1 vez no mês
+  const aniv = aniversariantesDoMes().map(c => ({c, n: diasAteAniv(c.aniversario)}));
+  const nomeMes = new Date().toLocaleDateString('pt-BR', {month: 'long'});
+  const comPromo = BACKEND_V >= 9;
   $('kAniv').innerHTML = aniv.length ? `<div class="painel aniv">
-      <div class="painel-titulo"><span class="eyebrow">Aniversariantes</span><span class="eyebrow">próximos 30 dias</span></div>
-      ${aniv.map(x => `<div class="it">
-        <div class="tag${x.n === 0 ? ' esc' : ''}"><svg><use href="#i-presente"/></svg></div>
-        <div class="info"><div class="nm">${esc(x.c.nome)}</div><div class="cod">${x.n === 0 ? 'Hoje!' : x.n === 1 ? 'Amanhã · ' + x.c.aniversario : x.c.aniversario + ' · em ' + x.n + ' dias'}</div></div>
-        ${x.c.whats ? `<a class="mini-btn" href="${linkWhats(x.c.whats, msgParabens(x.c.nome))}" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>Parabéns</a>` : ''}
-      </div>`).join('')}</div>` : '';
+      <div class="painel-titulo"><span class="eyebrow">Aniversariantes de ${nomeMes}</span><span class="eyebrow">${comPromo ? String(PROMOS.aniv).replace('.', ',') + '% de desconto' : aniv.length}</span></div>
+      ${aniv.map(x => {
+        const usou = x.c.anivUsado, quando = x.n === 0 ? 'Hoje!' : x.n === 1 ? 'Amanhã · ' + x.c.aniversario : x.c.aniversario;
+        const status = !comPromo ? '' : usou ? ' · usou o desconto em ' + usou : ' · desconto disponível';
+        const msg = comPromo && !usou ? msgAnivDesconto(x.c.nome) : msgParabens(x.c.nome);
+        return `<div class="it">
+        <div class="tag${x.n === 0 ? ' esc' : ''}"><svg><use href="${usou ? '#i-check' : '#i-presente'}"/></svg></div>
+        <div class="info"><div class="nm">${esc(x.c.nome)}</div><div class="cod">${esc(quando + status)}</div></div>
+        ${x.c.whats ? `<a class="mini-btn" href="${linkWhats(x.c.whats, msg)}" target="_blank" rel="noopener"><svg><use href="#i-whats"/></svg>${comPromo && !usou ? 'Avisar' : 'Parabéns'}</a>` : ''}
+      </div>`; }).join('')}</div>` : '';
 
   const q = norm($('kBusca').value), qd = q.replace(/\D/g, '');
   const lista = q ? clientes.filter(c => norm(c.nome).includes(q) || (qd && c.whats.includes(qd))) : clientes;
@@ -2795,7 +2892,7 @@ function textoDiario(d){
     + `\n\nRecebido de fiado: ${fmt(r.recebidoFiado)}`
     + (r.devolvido ? `\nDevoluções: − ${fmt(r.devolvido)}` : '')
     + (r.brindes ? `\nBrindes: ${r.brindes} ${r.brindes === 1 ? 'peça' : 'peças'} (${fmt(r.brindeValor)})` : '')
-    + (d.vendas.length ? `\n\n*Vendas*\n` + d.vendas.map(v => `• ${v.data.split(' ')[1] || ''} ${v.cliente ? v.cliente + ' · ' : ''}${v.pagamento}: ${v.brinde ? fmt(v.subtotal) + ' em peças' : fmt(v.liquido)}${v.status ? ' (' + v.status.toLowerCase() + ')' : ''}`).join('\n') : '');
+    + (d.vendas.length ? `\n\n*Vendas*\n` + d.vendas.map(v => `• ${v.data.split(' ')[1] || ''} ${v.cliente ? v.cliente + ' · ' : ''}${v.pagamento}${v.promo ? ' (' + v.promo + ')' : ''}: ${v.brinde ? fmt(v.subtotal) + ' em peças' : fmt(v.liquido)}${v.status ? ' (' + v.status.toLowerCase() + ')' : ''}`).join('\n') : '');
 }
 function renderDiario(){
   const d = diario, r = d.resumo;
@@ -2836,7 +2933,7 @@ function linhaVenda(v, acao, mostrarData){
   return `<button class="it venda${est ? ' estornada' : ''}" onclick="${acao}">
     <div class="tag${v.fiado ? ' esc' : ''}"><svg><use href="${v.fiado ? '#i-pessoa' : '#i-sacola'}"/></svg></div>
     <div class="info"><div class="nm">${esc(titulo)}${est ? ' <span class="mini-selo">Estornada</span>' : parc ? ' <span class="mini-selo">Estorno parcial</span>' : ''}</div>
-      <div class="cod">${esc(quando)}${!mostrarData && v.cliente ? ' · ' + esc(v.pagamento) : ''} · ${esc(nomes)}</div></div>
+      <div class="cod">${esc(quando)}${!mostrarData && v.cliente ? ' · ' + esc(v.pagamento) : ''}${v.promo ? ' · ' + esc(v.promo) : ''} · ${esc(nomes)}</div></div>
     <div class="pr">${v.brinde ? 'Brinde' : fmt(v.liquido)}</div></button>`;
 }
 // depois de um estorno, atualiza a tela de onde ele foi feito
@@ -3022,13 +3119,52 @@ function abrirMinhaConta(){
   $('ctWa').href = 'https://wa.me/?text=' + encodeURIComponent('Sistema da loja (precisa de usuário e senha):\n' + link);
   const adm = CFG && CFG.perfil === 'Administrador';
   $('ctUsuarios').style.display = adm ? 'block' : 'none';
-  if (adm) carregarUsuarios();
+  $('ctPromos').style.display = adm ? 'block' : 'none';
+  if (adm){ carregarUsuarios(); carregarPromocoes(); }
 }
 function fecharConta(){ esconderTelas(); $('app').style.display = 'block'; }
 async function sairDoApp(){
   try{ await api('sair'); }catch(e){}
   if (CFG){ delete CFG.token; delete CFG.dia; store.set('ck_cfg', CFG); }
   mostrarLogin('Você saiu deste aparelho.');
+}
+
+async function carregarPromocoes(){
+  $('cpAnivPct').textContent = String(PROMOS.aniv).replace('.', ',') + '%';
+  if (!$('cpIni').value){ $('cpIni').value = isoHoje(); $('cpFim').value = isoHoje(3); }
+  if (BACKEND_V && BACKEND_V < 9){ $('cpLista').innerHTML = '<p class="aviso-seg">Atualize o Code.gs na planilha para usar as promoções.</p>'; return; }
+  $('cpLista').innerHTML = '<p class="aviso-seg">Carregando…</p>';
+  try{ renderPromocoes(await api('listarPromocoes')); }
+  catch(e){ $('cpLista').innerHTML = '<p class="aviso-seg">' + esc(e.message) + '</p>'; }
+}
+function renderPromocoes(lista){
+  PROMOS.camps = lista.filter(p => p.situacao === 'ativa');
+  renderPromo();
+  const vivas = lista.filter(p => p.situacao !== 'encerrada'), velhas = lista.filter(p => p.situacao === 'encerrada').slice(0, 3);
+  $('cpLista').innerHTML = !lista.length ? '<p class="aviso-seg">Nenhuma promoção criada ainda.</p>'
+    : vivas.concat(velhas).map(p => `<div class="u-lin${p.situacao === 'encerrada' ? ' inativo' : ''}">
+        <div><b>${esc(p.nome)} · ${String(p.pct).replace('.', ',')}%</b><small>${p.inicio.slice(0, 5)} a ${p.fim.slice(0, 5)} · ${p.situacao === 'ativa' ? 'valendo agora' : p.situacao}</small></div>
+        ${p.situacao === 'encerrada' ? '' : `<div class="u-acoes"><button class="mini-esc" onclick="encerrarPromocao('${esc(p.nome).replace(/'/g, "\\'")}', '${p.situacao}')">${p.situacao === 'ativa' ? 'Encerrar' : 'Excluir'}</button></div>`}
+      </div>`).join('');
+}
+async function criarPromocao(){
+  const nome = $('cpNome').value.trim(), pct = num($('cpPct').value), ini = $('cpIni').value, fim = $('cpFim').value;
+  if (!nome){ toast('Dê um nome para a promoção', true); $('cpNome').focus(); return; }
+  if (!(pct > 0 && pct <= 90)){ toast('Desconto entre 1% e 90%', true); $('cpPct').focus(); return; }
+  if (!ini || !fim){ toast('Escolha as datas', true); return; }
+  if (fim < ini){ toast('A data de fim é antes do início', true); return; }
+  const b = $('cpCriar'); b.disabled = true;
+  try{
+    renderPromocoes(await api('salvarPromocao', nome, pct, ini, fim));
+    toast('Promoção ' + nome + ' criada');
+    $('cpNome').value = ''; $('cpPct').value = '';
+  }catch(e){ toast(e.message, true); }
+  finally{ b.disabled = false; }
+}
+async function encerrarPromocao(nome, situacao){
+  if (!confirm((situacao === 'ativa' ? 'Encerrar agora a promoção ' : 'Excluir a promoção ') + nome + '?')) return;
+  try{ renderPromocoes(await api('excluirPromocao', nome)); toast('Promoção ' + nome + (situacao === 'ativa' ? ' encerrada' : ' excluída')); }
+  catch(e){ toast(e.message, true); }
 }
 
 async function carregarUsuarios(){
@@ -3103,7 +3239,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) conf
 
 /* ================= Atualização automática do app ================= */
 // Quando sai uma versão nova no GitHub, o celular recarrega sozinho (sem atrapalhar uma venda em andamento).
-const APP_VERSAO = '2026-12-02.3';
+const APP_VERSAO = '2026-12-15.1';
 let ultimaChecagem = 0, atualizacaoPendente = false;
 function podeRecarregar(){
   return !venda.length && !condItens.length && !sheetCod && !svVenda &&
@@ -3152,6 +3288,8 @@ async function carregarResumo(){
         ${m.brindes ? `<div class="kpi largo"><div class="eyebrow">Brindes no mês</div><div class="v">${pl(m.brindes, 'peça', 'peças')}</div><div class="d">${fmt(m.brindeValor)} em preço de venda · não entra no caixa</div></div>` : ''}
         <div class="kpi"><div class="eyebrow">Caixa no mês</div><div class="v">${fmt(m.caixa)}</div><div class="d">Vendido ${fmt(m.vendido)}</div></div>
         <div class="kpi"><div class="eyebrow">Fiado no mês</div><div class="v">${fmt(m.fiadoVendido)}</div><div class="d">${fmt(m.recebidoFiado)} recebido</div></div>
+        ${(() => { const a = aniversariantesDoMes(); if (!a.length) return ''; const u = a.filter(c => c.anivUsado).length;
+          return `<button class="kpi largo kpi-link" onclick="abrirAniversariantes()"><div class="eyebrow">Aniversariantes do mês</div><div class="v">${pl(a.length, 'cliente', 'clientes')}</div><div class="d">${BACKEND_V >= 9 ? (u ? pl(u, 'já usou', 'já usaram') + ' o desconto · ' : '') + pl(a.length - u, 'pode usar', 'podem usar') + ' ' + String(PROMOS.aniv).replace('.', ',') + '%' : 'Toque para ver e mandar parabéns'}</div></button>`; })()}
         <button class="kpi largo kpi-link" onclick="verEstoque()"><div class="eyebrow">Em estoque</div><div class="v">${pl(r.estoqueQtd, 'peça', 'peças')}</div><div class="d">${fmt(r.estoqueValor)} em preço de venda</div></button>
         <div class="kpi largo"><div class="eyebrow">Em condicional</div><div class="v">${pl(r.condQtd, 'peça', 'peças')}</div>
           <div class="d">${fmt(r.condValor)} com as clientes${r.condAtrasados ? ' · ' + r.condAtrasados + (r.condAtrasados === 1 ? ' cliente há mais de 7 dias' : ' clientes há mais de 7 dias') : ''}</div></div>
