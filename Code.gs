@@ -18,7 +18,7 @@ const ABA_COND = 'Condicionais';
 const ABA_FIADO = 'Fiado';
 const ABA_ESTORNOS = 'Estornos';
 const ABA_CLIENTES = 'Clientes';
-const VERSAO = 9;                  // o app avisa quando este arquivo está desatualizado
+const VERSAO = 10;                  // o app avisa quando este arquivo está desatualizado
 const ABA_USUARIOS = 'Usuários';
 const PREFIXO = 'CK';
 const DIGITOS = 5;                 // CK00001 ... CK99999
@@ -409,7 +409,7 @@ function salvarPeca(codigo, nome, preco, custo) {
 /* Vendas                                                              */
 /* ------------------------------------------------------------------ */
 
-function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli, promo) {
+function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli, promo, partesPagto) {
   if (!Array.isArray(codigos) || !codigos.length) throw new Error('Nenhuma peça na venda.');
   const lista = [...new Set(codigos.map(normalizar_))];
   lista.forEach(validarCodigo_);
@@ -469,6 +469,17 @@ function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli, promo)
     if (desconto > subtotal) throw new Error('O desconto é maior que o valor da venda.');
     const total = round2_(subtotal - desconto);
     if (ehFiado && fiado.entrada >= total) throw new Error('A entrada cobre o valor todo. Use outra forma de pagamento.');
+    // pagamento dividido em 2 formas (ex.: R$ 100 no dinheiro + o resto no crédito)
+    let partes = null;
+    if (pagamento === 'Dividido') {
+      const pi = Array.isArray(partesPagto) ? partesPagto : [];
+      const f1 = String((pi[0] || {}).forma || ''), f2 = String((pi[1] || {}).forma || '');
+      if (pi.length !== 2 || FORMAS_CAIXA.indexOf(f1) < 0 || FORMAS_CAIXA.indexOf(f2) < 0 || f1 === f2)
+        throw new Error('Escolha duas formas de pagamento diferentes.');
+      const v1 = round2_(Number(pi[0].valor) || 0);
+      if (!(v1 > 0 && v1 < total)) throw new Error('O valor da primeira forma precisa ser maior que zero e menor que o total.');
+      partes = [{ forma: f1, valor: v1 }, { forma: f2, valor: round2_(total - v1) }];
+    }
     const agora = new Date();
     const id = 'V' + Utilities.formatDate(agora, tz_(), 'yyyyMMddHHmmss');
 
@@ -501,6 +512,7 @@ function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli, promo)
       upsertCliente_(cliente, cli.whats);
     }
     let pagtoTxt = pagamento;
+    if (partes) pagtoTxt = textoPartes_(partes);
     if (ehFiado) {
       cliente = fiado.cliente;
       upsertCliente_(fiado.cliente, fiado.whats);
@@ -516,7 +528,7 @@ function finalizarVenda(codigos, desconto, pagamento, idCond, fiado, cli, promo)
     shV.appendRow([id, agora, lista.join(', '), lista.length, subtotal, desconto, total, pagtoTxt, cliente, '', '', '', SESSAO ? SESSAO.nome : '', promoTxt]);
     shV.getRange(shV.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm').setValue(agora);
 
-    return { id: id, qtd: lista.length, subtotal: subtotal, desconto: desconto, total: total, promo: promoTxt,
+    return { id: id, qtd: lista.length, subtotal: subtotal, desconto: desconto, total: total, promo: promoTxt, pagamento: pagtoTxt,
       fiado: ehFiado ? { cliente: fiado.cliente, whats: fiado.whats, saldo: contaFiado_(fiado.cliente).saldo } : null };
   } finally {
     lock.releaseLock();
@@ -619,7 +631,7 @@ function resumoCaixa_(vendas, hoje, mes) {
       o.pecas += Math.max(0, qtd);
       if (!integral) o.vendas++;
       if (ehFiado) o.fiadoVendido += Math.max(0, liquido - (entradaPorVenda[id] || 0));
-      else { o.aVista += total; addForma(o, pagto, total); }   // estornos entram como devolução no dia em que acontecem
+      else { o.aVista += total; partesPagto_(pagto, total).forEach(function (p) { addForma(o, p.forma, p.valor); }); }   // estornos entram como devolução no dia em que acontecem
     });
   });
 
@@ -781,7 +793,8 @@ function estornarVenda(idVenda, codigos, formaDevolucao, motivo) {
     const cliente = String(r[8] || '');
     const ehFiado = String(r[7] || '').indexOf('Fiado') === 0;
     let abatido = 0, devolvido = valor;
-    let forma = String(formaDevolucao || '') || (FORMAS_CAIXA.indexOf(String(r[7])) >= 0 ? String(r[7]) : 'Dinheiro');
+    const forma0 = partesPagto_(r[7], 0)[0].forma;
+    let forma = String(formaDevolucao || '') || (FORMAS_CAIXA.indexOf(forma0) >= 0 ? forma0 : 'Dinheiro');
     if (ehFiado && cliente) {
       const conta = contaFiado_(cliente);
       abatido = round2_(Math.min(valor, Math.max(0, conta ? conta.saldo : 0)));
@@ -1563,4 +1576,23 @@ function promocaoValida_(promo, nomeCli) {
     return { pct: p.pct, txt: p.nome + ' ' + String(p.pct).replace('.', ',') + '%' };
   }
   throw new Error('Promoção inválida.');
+}
+
+/* ------------------------------------------------------------------ */
+/* Pagamento dividido: "Dinheiro R$ 100,00 + Crédito R$ 200,00"         */
+/* ------------------------------------------------------------------ */
+function textoPartes_(partes) {
+  return partes.map(function (p) { return p.forma + ' R$ ' + p.valor.toFixed(2).replace('.', ','); }).join(' + ');
+}
+/** Lê a coluna Pagamento e devolve as partes [{forma, valor}]. Pagamento simples vira uma parte só com o total. */
+function partesPagto_(pagto, total) {
+  pagto = String(pagto || '');
+  if (pagto.indexOf(' + ') > 0) {
+    const ps = pagto.split(' + ').map(function (t) {
+      const m = t.trim().match(/^(.+?) R\$ ?([\d.]*\d(?:,\d{1,2})?)$/);
+      return m ? { forma: m[1], valor: Number(m[2].replace(/\./g, '').replace(',', '.')) } : null;
+    });
+    if (ps.every(function (p) { return p; })) return ps;
+  }
+  return [{ forma: pagto, valor: total }];
 }

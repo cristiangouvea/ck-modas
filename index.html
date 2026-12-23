@@ -135,6 +135,8 @@
   .promo.on small{color:#555}
   .promo .pct{margin-left:auto;font-size:16px;font-weight:600;white-space:nowrap}
   .promo-nota{font-size:12px;color:#8d8d8d;margin-top:8px;line-height:1.5}
+  .link-dividir{display:block;margin:14px auto 0;background:none;border:0;color:#bdbdbd;font:inherit;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;padding:6px}
+  .fiado-box .resto{flex:1;display:flex;align-items:center;color:#fff}
   .brinde-box{border:1px dashed #444;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#bdbdbd;font-size:13px;line-height:1.5}
   .brinde-box b{color:#fff;font-weight:500}
   .caixa .btn{margin-top:6px}
@@ -582,6 +584,21 @@
         </div>
         <div class="promo-box" id="vPromo" style="display:none"></div>
         <div class="pags" id="vPags"></div>
+        <button type="button" class="link-dividir" id="vDividirBtn" onclick="ligarDivisao()" style="display:none">Dividir em 2 formas de pagamento</button>
+        <div id="vDividir" class="fiado-box" style="display:none">
+          <label class="rotulo" for="vdValor1" style="color:#9d9d9d">Pagou primeiro</label>
+          <div class="linha2">
+            <input class="input" id="vdValor1" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off" oninput="renderDivisao()">
+            <select class="input" id="vdForma1" onchange="renderDivisao()"><option>Pix</option><option selected>Dinheiro</option><option>Débito</option><option>Crédito</option></select>
+          </div>
+          <label class="rotulo" style="color:#9d9d9d">O resto</label>
+          <div class="linha2">
+            <div class="input resto" id="vdResto">R$ 0,00</div>
+            <select class="input" id="vdForma2" onchange="renderDivisao()"><option>Pix</option><option>Dinheiro</option><option>Débito</option><option selected>Crédito</option></select>
+          </div>
+          <div class="promo-nota" id="vdAviso"></div>
+          <button class="link" style="color:#777" onclick="escolherPagamento(formaAntesDivisao)">Cancelar divisão</button>
+        </div>
         <div id="vBrinde" class="brinde-box" style="display:none"><b>Brinde / doação.</b> A peça sai do estoque sem entrar no caixa. No campo Cliente, escreva para quem foi (ex.: Professora Ana).</div>
         <div id="vFiado" class="fiado-box" style="display:none">
           <label class="rotulo" for="vfVenc" style="color:#9d9d9d">Data combinada para pagar</label>
@@ -1498,6 +1515,30 @@ function aniversariantesDoMes(){
 }
 function abrirAniversariantes(){ irPara('condicional'); cModo('cad'); }
 
+/* ---------- pagamento dividido em 2 formas ---------- */
+let formaAntesDivisao = 'Pix';
+function ligarDivisao(){
+  if (BACKEND_V < 10){ toast('Atualize o Code.gs na planilha para dividir o pagamento', true); return; }
+  formaAntesDivisao = ['Pix', 'Dinheiro', 'Débito', 'Crédito'].includes(pagamento) ? pagamento : 'Pix';
+  if (formaAntesDivisao !== 'Pix' && formaAntesDivisao !== $('vdForma2').value) $('vdForma1').value = formaAntesDivisao;
+  $('vdValor1').value = '';
+  escolherPagamento('Dividido');
+  setTimeout(() => $('vdValor1').focus(), 50);
+}
+function lerDivisao(){
+  const total = calcular().total, v1 = Math.round((num($('vdValor1').value) || 0) * 100) / 100;
+  return {total, v1, resto: Math.round((total - v1) * 100) / 100, f1: $('vdForma1').value, f2: $('vdForma2').value};
+}
+function renderDivisao(){
+  if (pagamento !== 'Dividido') return;
+  const d = lerDivisao();
+  $('vdResto').textContent = d.v1 > 0 && d.v1 < d.total ? fmt(d.resto) : '—';
+  $('vdAviso').textContent = d.f1 === d.f2 ? 'Escolha duas formas diferentes.'
+    : d.v1 >= d.total && d.total > 0 ? 'O valor precisa ser menor que o total (' + fmt(d.total) + ').'
+    : d.v1 > 0 ? d.f1 + ' ' + fmt(d.v1) + ' + ' + d.f2 + ' ' + fmt(d.resto) : 'Digite quanto ela pagou na primeira forma.';
+  resetConfirmar();
+}
+
 function escolherPagamento(p){
   pagamento = p;
   $('vPags').querySelectorAll('.pag').forEach(x => x.classList.toggle('on', x.dataset.p === p));
@@ -1580,6 +1621,7 @@ function atualizarTotal(){
   $('vDescLin').style.display = pct > 0 ? 'flex' : 'none';
   $('vDescLin').querySelector('span').textContent = brinde ? 'Brinde' : promoSel ? 'Desconto ' + promoSel.nome : 'Valor do desconto';
   $('vDescVal').textContent = '− ' + fmt(desc) + (brinde ? '' : ' (' + fmtPct(pct) + ')');
+  if (pagamento === 'Dividido') setTimeout(renderDivisao, 0);
   $('vTotal').textContent = fmt(total);
   if (pagamento === 'Fiado'){
     const ent = Math.max(0, num($('vfEntrada').value) || 0);
@@ -1608,6 +1650,13 @@ async function finalizar(){
     if (!fiado.venc){ toast('Escolha a data combinada', true); return; }
     if (fiado.entrada < 0 || fiado.entrada >= total){ toast('A entrada precisa ser menor que o total', true); return; }
   }
+  let partes = null;
+  if (pagamento === 'Dividido'){
+    const d = lerDivisao();
+    if (d.f1 === d.f2){ toast('Escolha duas formas de pagamento diferentes', true); return; }
+    if (!(d.v1 > 0 && d.v1 < total)){ toast('Digite quanto foi pago no ' + d.f1 + ' (menos que ' + fmt(total) + ')', true); $('vdValor1').focus(); return; }
+    partes = [{forma: d.f1, valor: d.v1}, {forma: d.f2}];
+  }
   const nomeCli = $('vfNome').value.trim().replace(/\s+/g, ' ');
   if (!nomeCli){ toast('Digite o nome da cliente', true); $('vfNome').focus(); return; }
   const existe = clienteExistente(nomeCli);
@@ -1620,7 +1669,8 @@ async function finalizar(){
   if (!confirmando){   // 1º toque pede confirmação, 2º toque finaliza
     confirmando = true;
     b.classList.add('confirmar');
-    b.textContent = pagamento === 'Brinde' ? 'Confirmar brinde · ' + fmt(sub) : 'Confirmar ' + fmt(total) + ' · ' + pagamento;
+    b.textContent = pagamento === 'Brinde' ? 'Confirmar brinde · ' + fmt(sub)
+      : 'Confirmar ' + fmt(total) + ' · ' + (partes ? partes[0].forma + ' + ' + partes[1].forma : pagamento);
     confirmT = setTimeout(resetConfirmar, 4000);
     return;
   }
@@ -1634,7 +1684,7 @@ async function finalizar(){
       catch(e){ if (!/já existe/i.test(e.message)) throw e; }
     }
     const r = await api('finalizarVenda', venda.map(i => i.c), desc, pagamento, vendaCond ? vendaCond.id : '', fiado, {nome: cli.nome, whats: cli.whats},
-      promoSel ? {tipo: promoSel.tipo, nome: promoSel.nome} : null);
+      promoSel ? {tipo: promoSel.tipo, nome: promoSel.nome} : null, partes);
     if (promoSel && promoSel.tipo === 'aniv'){
       const c = listaClientes().find(x => chaveNome(x.nome) === chaveNome(cli.nome));
       if (c) c.anivUsado = new Date().toLocaleDateString('pt-BR').slice(0, 5);
@@ -1643,7 +1693,7 @@ async function finalizar(){
     venda.forEach(i => { const p = CAT.get(i.c); if (p) p.s = 'Vendida'; });
     salvarCat();
     $('sucValor').textContent = pagamento === 'Brinde' ? 'Brinde' : fmt(r.total);
-    $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + pagamento + (r.promo ? ' · ' + r.promo : '') + (fiado ? ' · ' + fiado.cliente : cli ? ' · ' + cli.nome : vendaCond ? ' · ' + vendaCond.cliente : '');
+    $('sucInfo').textContent = r.qtd + (r.qtd === 1 ? ' peça · ' : ' peças · ') + (r.pagamento || pagamento) + (r.promo ? ' · ' + r.promo : '') + (fiado ? ' · ' + fiado.cliente : cli ? ' · ' + cli.nome : vendaCond ? ' · ' + vendaCond.cliente : '');
     if (vendaCond) carregarConds();
     $('sucLink').innerHTML = '';
     if (r.fiado){
@@ -1655,6 +1705,7 @@ async function finalizar(){
     if (!r.fiado) setTimeout(() => $('sucesso').classList.remove('on'), 1800);
     limparVenda();
     if (pagamento === 'Brinde') escolherPagamento('Pix');
+    if (pagamento === 'Dividido') escolherPagamento(formaAntesDivisao);
     if (r.promo) carregarClientes(true);
   }catch(e){
     bip(true); toast(e.message, true);
@@ -1730,7 +1781,7 @@ async function carregarMult(){
     BACKEND_V = (c && c.versao) || 0;
     if (c && c.anivPct) PROMOS.aniv = c.anivPct;
     if (c && c.promocoes) PROMOS.camps = c.promocoes;
-    renderPromo();
+    renderPromo(); mostrarFiadoCaixa();
     if (c && c.perfil && CFG && CFG.v6 && (CFG.perfil !== c.perfil || CFG.nome !== c.nome)){
       CFG.perfil = c.perfil; CFG.nome = c.nome || CFG.nome; store.set('ck_cfg', CFG);
     }
@@ -2527,6 +2578,8 @@ function mostrarFiadoCaixa(){
   const on = pagamento === 'Fiado';
   $('vFiado').style.display = on ? 'block' : 'none';
   $('vBrinde').style.display = pagamento === 'Brinde' ? 'block' : 'none';
+  $('vDividir').style.display = pagamento === 'Dividido' ? 'block' : 'none';
+  $('vDividirBtn').style.display = pagamento === 'Dividido' || BACKEND_V < 10 ? 'none' : 'block';
   if (on && !$('vfVenc').value) $('vfVenc').value = isoHoje(30);
   atualizarCliCaixa();
   atualizarTotal();
@@ -2633,7 +2686,7 @@ function abrirVenda(i){ abrirVendaObj(hist[i]); }
 function abrirVendaObj(v){
   if (!v) return;
   svVenda = v; svSel = new Set();
-  svForma = FORMAS_DEV.includes(v.pagamento) ? v.pagamento : 'Dinheiro';
+  svForma = FORMAS_DEV.includes(v.pagamento) ? v.pagamento : (FORMAS_DEV.find(f => v.pagamento.indexOf(f + ' R$') === 0) || 'Dinheiro');
   marcarForma();
   $('svData').textContent = v.data + (v.cliente ? ' · ' + v.cliente : '');
   $('svTotal').textContent = fmt(v.liquido);
@@ -3239,7 +3292,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) conf
 
 /* ================= Atualização automática do app ================= */
 // Quando sai uma versão nova no GitHub, o celular recarrega sozinho (sem atrapalhar uma venda em andamento).
-const APP_VERSAO = '2026-12-15.1';
+const APP_VERSAO = '2026-12-23.1';
 let ultimaChecagem = 0, atualizacaoPendente = false;
 function podeRecarregar(){
   return !venda.length && !condItens.length && !sheetCod && !svVenda &&
